@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#C8102E" android:pathData="M0,0h320v180h-320z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M70,90m-38,0a38,38 0 1,1 76,0a38,38 0 1,1 -76,0"/>
+    <path android:fillColor="#00000000" android:strokeColor="#C8102E" android:strokeWidth="10" android:strokeLineCap="round" android:pathData="M86.5,73.5A21,21 0 1,0 86.5,106.5"/>
+    <path android:fillColor="#C8102E" android:pathData="M66,79v22l17,-11z"/>
+    <!-- "Cue" wordmark drawn as shapes so it needs no font -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M178,68A24,24 0 1,0 178,112"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M198,74v24a14,14 0 0,0 28,0v-24"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M248,92h30a15,15 0 1,0 -6,13"/>
+</vector>
