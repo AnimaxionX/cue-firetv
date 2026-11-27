@@ -116,6 +116,12 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 #sRes{gap:1rem}
 #p-search .kb{grid-template-columns:repeat(9,4rem)}
 #p-search .kb button{height:4rem;font-size:1.7rem}
+.form{display:grid;gap:.6rem;max-width:56rem}
+.form label{font-weight:700;font-size:1.7rem;margin-top:.8rem}
+.form input{font:inherit;font-size:2rem;padding:1rem 1.4rem;border-radius:1rem;border:.25rem solid #4a3a3c;background:var(--card);color:var(--ink)}
+.form input:focus{border-color:var(--sun);outline:none}
+.mine{background:#35c2b0!important;color:#0f1b1a!important}
+.tile .prog{position:absolute;left:0;bottom:0;height:.5rem;background:var(--red);z-index:3}
 .spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 3rem "Big Shoulders Display",sans-serif;color:#fff;background:rgba(0,0,0,.5);padding:1rem 2.4rem;border-radius:1rem}
 .spin[hidden]{display:none}
 </style>
@@ -125,6 +131,7 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
   <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M33.5 15.5A12 12 0 1 0 33.5 32.5" fill="none" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/><path d="M22 18.5v11l9-5.5z" fill="#c8102e"/></svg>Cue</div>
   <button data-go="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</button>
   <button data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Search</button>
+  <button data-go="mine"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18v11H3zm7 13h4v2h-4z"/></svg>My PC</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg>My list</button>
   <button data-go="about"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>About</button>
   <div class="clock" id="clock"></div>
@@ -141,6 +148,7 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
   <section class="page pad" id="p-list" hidden>
     <h1>My list</h1><p class="sub" id="lSub"></p><div class="grid" id="lRes"></div>
   </section>
+  <section class="page pad" id="p-mine" hidden></section>
   <section class="page pad" id="p-about" hidden>
     <h1>About Cue</h1>
     <p class="sub" style="max-width:60rem">Cue plays public-domain movies from the Internet Archive: classics whose copyright has expired, free for anyone to watch. Nothing here needs another app or a subscription.</p>
@@ -155,7 +163,7 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 </main>
 <script>
 {
-const VERSION="1.2";
+const VERSION="1.3";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -177,17 +185,21 @@ let page="home",lastFocus=null,q="",homeLoaded=false;
 async function loadHome(){
   const res=await Promise.all(ROWS.map(([,qq])=>search(qq,30)));
   const recent=LS.get("cue-recent",[]).filter(r=>r.identifier);
-  const rows=[];if(recent.length)rows.push(["Continue watching",recent,r=>{const p=LS.get("cue-pos",{})[r.identifier];return p?Math.round(p/60)+" min in":""}]);
+  const mine=await jfRows();const rows=[];
+  for(const [h,l,t,msg] of mine)rows.push([h,l,t,msg,true]);
+  if(recent.length)rows.push(["Continue watching",recent,r=>{const p=LS.get("cue-pos",{})[r.identifier];return p?Math.round(p/60)+" min in":""}]);
   const list=LS.get("cue-list",[]);if(list.length)rows.push(["My list",list,null]);
   res.forEach((d,i)=>{if(d.length)rows.push([ROWS[i][0],d,null])});
   if(!res.some(d=>d.length)){$("rows").innerHTML=`<p class="lv-h" style="padding:0 3.6rem">${netOK?"Couldn't reach the movie library. Check your internet connection, then press OK to try again.":"Movies load in the Cue app on your Fire TV or phone. This preview can't reach the internet."} </p><div style="padding:1rem 3.6rem"><button class="btn pri" data-retry="1">Try again</button></div>`;return}
-  for(const [,l] of rows)for(const d of l)IA[d.identifier]=Object.assign(IA[d.identifier]||{},d);
-  $("rows").innerHTML=rows.map(([h,l,t],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2><div class="track">${l.map(d=>tile(d,t&&t(d))).join("")}</div></div>`).join("");
+  for(const [,l,,,j] of rows)if(!j)for(const d of l)IA[d.identifier]=Object.assign(IA[d.identifier]||{},d);
+  $("rows").innerHTML=rows.map(([h,l,t,msg,j],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2>${msg?`<div class="track"><button class="btn" data-go="mine" style="margin:.6rem 0">${esc(msg)}</button></div>`:`<div class="track">${l.map(d=>j?jfTile(d,t&&t(d)):tile(d,t&&t(d))).join("")}</div>`}</div>`).join("");
   homeLoaded=true;if(page==="home"&&(!document.activeElement||document.activeElement===document.body||document.activeElement.closest(".rail")===null)){const t=$("rows").querySelector(".tile");t&&focusEl(t)}
 }
 function hero(id){const d=IA[id];if(!d)return;$("heroBg").innerHTML=`<img alt="" src="${img(id)}" style="width:100%;height:100%;object-fit:cover;filter:blur(1.2rem) saturate(1.2);transform:scale(1.15);opacity:.75">`;
   $("heroT").textContent=d.title;$("heroF").innerHTML=`<b>Free</b>${yr(d)?`<span>${esc(yr(d))}</span>`:""}<span>Plays in Cue</span>`;$("heroW").textContent=short(text(d.description)||"A free movie from the Internet Archive.",180)}
 
+function heroJF(id){const d=JFI[id];if(!d)return;const im=jfImg(d,700);$("heroBg").innerHTML=im?`<img alt="" src="${esc(im)}" style="width:100%;height:100%;object-fit:cover;filter:blur(1.2rem) saturate(1.2);transform:scale(1.15);opacity:.75">`:"";
+  $("heroT").textContent=d.Name;$("heroF").innerHTML=`<b class="mine">My movie</b>${d.ProductionYear?`<span>${d.ProductionYear}</span>`:""}${d.RunTimeTicks?`<span>${fmt(Math.round(ticks(d.RunTimeTicks)/60))}</span>`:""}`;$("heroW").textContent=short(d.Overview||"From your own movie collection.",180)}
 /* ---------- Search ---------- */
 const KEYS="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
 let sT,sN=0;
@@ -198,9 +210,10 @@ function renderSearch(){
   if(!s){$("sHead").textContent="Type a title, actor or genre";$("sRes").innerHTML="";return}
   $("sHead").textContent="Searching…";
   sT=setTimeout(async()=>{const n=++sN;const words=s.replace(/[^\w ]/g," ").split(/\s+/).filter(Boolean).map(w=>w+"*").join(" AND ");
-    const d=await search(`(title:(${words}) OR subject:(${words}) OR creator:(${words}))`,18);if(n!==sN)return;
-    $("sHead").textContent=d.length?`${d.length===18?"Top 18":d.length} movie${d.length===1?"":"s"} you can play`:(netOK?"No free movies match that. Try another word.":"Search works in the Cue app, not in this preview.");
-    $("sRes").innerHTML=d.map(x=>tile(x)).join("")},450);
+    const [d,m]=await Promise.all([search(`(title:(${words}) OR subject:(${words}) OR creator:(${words}))`,18),JF?jf(`/Users/${JF.uid}/Items?${Q}&SearchTerm=${encodeURIComponent(s)}&Limit=12`):null]);if(n!==sN)return;
+    const mi=(m&&m.Items)||[];const tot=d.length+mi.length;
+    $("sHead").textContent=tot?`${tot} movie${tot===1?"":"s"} you can play`:(netOK?"Nothing matches that. Try another word.":"Search works in the Cue app, not in this preview.");
+    $("sRes").innerHTML=mi.map(x=>jfTile(x)).join("")+d.map(x=>tile(x)).join("")},450);
 }
 /* ---------- My list ---------- */
 function renderList(){const l=LS.get("cue-list",[]);$("lSub").textContent=l.length?`${l.length} saved. OK to open, then Play now.`:"Nothing saved yet. Open any movie and choose Save to my list.";$("lRes").innerHTML=l.map(d=>tile(d)).join("")}
@@ -211,36 +224,98 @@ function openMovie(id){const d=IA[id];if(!d)return;const ov=$("ov");if(!document
   ov.hidden=false;focusEl(ov.querySelector("[data-play]"))}
 function closeMovie(){$("ov").hidden=true;if(page==="list")renderList();if(lastFocus&&document.body.contains(lastFocus))focusEl(lastFocus);else focusFirst()}
 
-/* ---------- Player ---------- */
-const pl=$("player"),vid=$("vid");let hideT;
+/* ---------- My movies: your own files from a Jellyfin server ---------- */
+let JF=LS.get("cue-jf",null);
+const devId=LS.get("cue-dev","")||(()=>{const d="cue"+Math.random().toString(36).slice(2,12);LS.set("cue-dev",d);return d})();
+const jfHdr=t=>`MediaBrowser Client="Cue", Device="${/AFT/.test(navigator.userAgent)?"Fire TV":"Android"}", DeviceId="${devId}", Version="${VERSION}"${t?`, Token="${t}"`:""}`;
+async function jfReq(base,path,opt,token){try{const h=jfHdr(token);const r=await fetch(base+path,Object.assign({},opt,{headers:Object.assign({"X-Emby-Authorization":h,"Authorization":h,"Content-Type":"application/json"},(opt||{}).headers)}));const t=await r.text();return {ok:r.ok,status:r.status,data:t?JSON.parse(t):{}}}catch(e){return {ok:false,status:0,data:null}}}
+async function jf(path,opt){if(!JF)return null;const r=await jfReq(JF.url,path,opt,JF.token);if(r.status===401){toast("Your movie server sign-in expired. Open My movies to sign in again.");return null}return r.ok?r.data:null}
+const JFI={};
+const jfImg=(d,h)=>d.ImageTags&&d.ImageTags.Primary?`${JF.url}/Items/${d.Id}/Images/Primary?maxHeight=${h||450}&quality=85&tag=${d.ImageTags.Primary}&api_key=${JF.token}`:"";
+const ticks=t=>Math.floor((t||0)/1e7);
+function jfTile(d,tag){JFI[d.Id]=d;const im=jfImg(d);const pct=d.UserData&&d.UserData.PlayedPercentage;
+  return `<button class="tile" data-jf="${esc(d.Id)}" aria-label="${esc(d.Name)}"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><rect width="200" height="300" fill="#1f2a2a"/><text x="14" y="270" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="22" fill="#fff">${esc(String(d.Name).slice(0,20).toUpperCase())}</text></svg>${im?`<img class="real" alt="" loading="lazy" src="${esc(im)}" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">`:""}<span class="cap">${esc(d.Name)}</span><span class="tag mine">${esc(tag||"Mine")}</span>${pct?`<i class="prog" style="width:${Math.min(100,pct)}%"></i>`:""}</button>`}
+const Q="Fields=Overview,ProductionYear,RunTimeTicks,UserData,ImageTags&IncludeItemTypes=Movie&Recursive=true&EnableImageTypes=Primary";
+async function jfRows(){if(!JF)return [];
+  const [res,lat,all]=await Promise.all([jf(`/Users/${JF.uid}/Items/Resume?MediaTypes=Video&IncludeItemTypes=Movie&Limit=20&${Q}`),jf(`/Users/${JF.uid}/Items/Latest?IncludeItemTypes=Movie&Limit=20&Fields=Overview,ProductionYear,RunTimeTicks,UserData,ImageTags`),jf(`/Users/${JF.uid}/Items?${Q}&SortBy=SortName&SortOrder=Ascending&Limit=300`)]);
+  if(!res&&!lat&&!all){return [["My movies",[],null,`Can't reach your movie server at ${JF.url}. Is your PC on and Jellyfin running?`]]}
+  const R=[];if(res&&res.Items&&res.Items.length)R.push(["Continue my movies",res.Items,d=>Math.round(ticks(d.UserData.PlaybackPositionTicks)/60)+" min in"]);
+  if(Array.isArray(lat)&&lat.length)R.push(["Recently added to my movies",lat,()=>"New"]);
+  if(all&&all.Items&&all.Items.length)R.push([`My movies (${all.TotalRecordCount||all.Items.length})`,all.Items,null]);
+  else R.push(["My movies",[],null,"Your server has no movies yet. Add a Movies library in Jellyfin."]);
+  return R}
+function openJF(id){const d=JFI[id];if(!d)return;const ov=$("ov");if(!document.activeElement.closest("#ov"))lastFocus=document.activeElement;
+  const pos=Math.max(ticks(d.UserData&&d.UserData.PlaybackPositionTicks),LS.get("cue-pos",{})["jf:"+id]||0);const im=jfImg(d,700);
+  ov.innerHTML=`<div class="p">${im?`<img alt="" src="${esc(im)}" style="width:100%;height:100%;object-fit:cover;background:#1f2a2a">`:`<div style="width:100%;height:100%;background:#1f2a2a"></div>`}</div><div><h1>${esc(d.Name)}</h1><div class="facts"><b class="mine">My movie</b>${d.ProductionYear?`<span>${d.ProductionYear}</span>`:""}${d.RunTimeTicks?`<span>${fmt(Math.round(ticks(d.RunTimeTicks)/60))}</span>`:""}</div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(short(d.Overview||"From your own movie collection.",460))}</p><div class="acts"><button class="btn pri" data-jfplay="${esc(id)}">▶ ${pos>60?"Resume":"Play now"}</button>${pos>60?`<button class="btn" data-jfplay="${esc(id)}" data-start="0">Start over</button>`:""}</div><p class="lv-c">From your movie server. Press Back to return.</p></div>`;
+  ov.hidden=false;focusEl(ov.querySelector("[data-jfplay]"))}
+const fmt=m=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m`;
+function playJF(id,fromStart){const d=JFI[id];if(!d)return;
+  const pos=fromStart?0:Math.max(ticks(d.UserData&&d.UserData.PlaybackPositionTicks),LS.get("cue-pos",{})["jf:"+id]||0);const ps="cue"+Date.now();
+  const tr=at=>`${JF.url}/Videos/${id}/stream.mp4?api_key=${JF.token}&DeviceId=${devId}&PlaySessionId=${ps}&MediaSourceId=${id}&VideoCodec=h264&AudioCodec=aac&AudioChannels=2&MaxStreamingBitrate=12000000&VideoBitrate=10000000&AudioBitrate=192000&StartTimeTicks=${Math.floor(at)*1e7}`;
+  startPlayer({key:"jf:"+id,jf:id,ps,title:d.Name,src:`${JF.url}/Videos/${id}/stream?static=true&api_key=${JF.token}&MediaSourceId=${id}&DeviceId=${devId}`,start:pos>60?pos-5:0,fallback:at=>({src:tr(at),offset:at})});
+  jf("/Sessions/Playing",{method:"POST",body:JSON.stringify({ItemId:id,PlaySessionId:ps,PositionTicks:Math.floor(pos)*1e7})})}
+function jfReport(stopped){if(!cur||!cur.jf)return;const t=Math.floor(curTime()*1e7);jf(stopped?"/Sessions/Playing/Stopped":"/Sessions/Playing/Progress",{method:"POST",body:JSON.stringify({ItemId:cur.jf,PlaySessionId:cur.ps,PositionTicks:t,IsPaused:vid.paused})});if(stopped)homeLoaded=false}
+
+/* Setup page */
+async function jfConnect(){const url0=$("jfUrl").value.trim(),user=$("jfUser").value.trim(),pw=$("jfPw").value;
+  if(!url0||!user){toast("Fill in the server address and your username");return}
+  let url=url0.replace(/\/+$/,"");if(!/^https?:\/\//i.test(url))url="http://"+url;if(!/:\d+$/.test(url.replace(/^https?:\/\//i,"")))url+=":8096";
+  $("jfMsg").textContent="Connecting…";
+  const info=await jfReq(url,"/System/Info/Public");
+  if(!info.ok){$("jfMsg").textContent=`Couldn't find a movie server at ${url}. Check the address, that your PC is on, and that it's on the same Wi-Fi.`;return}
+  const a=await jfReq(url,"/Users/AuthenticateByName",{method:"POST",body:JSON.stringify({Username:user,Pw:pw})});
+  if(!a.ok||!a.data||!a.data.AccessToken){$("jfMsg").textContent=a.status===401?"That username or password didn't work. Try again.":"The server didn't accept the sign-in. Try again.";return}
+  JF={url,token:a.data.AccessToken,uid:a.data.User.Id,name:a.data.User.Name,server:(info.data&&info.data.ServerName)||"your PC"};LS.set("cue-jf",JF);homeLoaded=false;
+  toast("Connected! Your movies are on Home now.");go("home",true)}
+function renderMine(){const el=$("p-mine");
+  el.innerHTML=JF?`<h1>My movies</h1><p class="sub">Connected to <b>${esc(JF.server)}</b> as ${esc(JF.name)}. Your movies show at the top of Home and in Search.</p><div class="opts"><button class="opt" data-go="home">See my movies</button><button class="opt" data-jfout="1">Sign out</button></div><p class="lv-c">Server: ${esc(JF.url)}</p>`
+  :`<h1>My movies</h1><p class="sub">Play movie files from your own computer right here in Cue. First install the free Jellyfin app on your PC and add your movies (the steps are in the chat). Then fill this in:</p>
+  <div class="form"><label for="jfUrl">Server address</label><input id="jfUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="like 192.168.1.23:8096" value="${esc(LS.get("cue-jfurl",""))}">
+  <label for="jfUser">Username</label><input id="jfUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="your Jellyfin username">
+  <label for="jfPw">Password</label><input id="jfPw" type="password" placeholder="leave empty if you didn't set one">
+  <div class="acts"><button class="btn pri" data-jfgo="1">Connect</button></div><p class="lv-h" id="jfMsg"></p></div>`}
+
+/* ---------- Player (free movies and your own) ---------- */
+const pl=$("player"),vid=$("vid");let hideT,cur=null,lastRep=0;
 const showBar=()=>{pl.classList.add("ui");clearTimeout(hideT);hideT=setTimeout(()=>!vid.paused&&pl.classList.remove("ui"),3500)};
 const tf=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const curTime=()=>(cur&&cur.offset||0)+(vid.currentTime||0);
+const curDur=()=>cur&&cur.dur||((cur&&cur.offset||0)+(vid.duration||0));
 async function fileFor(id){const c=LS.get("cue-files",{});if(c[id])return c[id];
   const md=await getJSON(`https://archive.org/metadata/${encodeURIComponent(id)}`);if(!md)return null;
   const fs=(md.files||[]).filter(x=>/\.mp4$/i.test(x.name));const pick=["h.264","h.264 IA","MPEG4","512Kb MPEG4"].map(f=>fs.find(x=>x.format===f)).find(Boolean)||fs[0];
   if(!pick)return null;c[id]=`https://archive.org/download/${encodeURIComponent(id)}/${pick.name.split("/").map(encodeURIComponent).join("/")}`;LS.set("cue-files",c);return c[id]}
-async function play(id,fromStart){const d=IA[id];pl.hidden=false;pl.dataset.id=id;$("pT").textContent=d.title;$("spin").hidden=false;showBar();
-  const u=await fileFor(id);if(pl.hidden||pl.dataset.id!==id)return;if(!u){closePlayer();toast(netOK?"This movie has no playable copy. Try another one.":"No internet connection.");return}
-  vid.src=u;const pos=LS.get("cue-pos",{})[id];if(!fromStart&&pos>60)vid.currentTime=pos-5;vid.play().catch(()=>{});
+function startPlayer(o){cur=Object.assign({offset:0},o);pl.hidden=false;$("pT").textContent=o.title;$("spin").textContent="Loading…";$("spin").hidden=false;showBar();
+  if(o.jf&&JFI[o.jf]&&JFI[o.jf].RunTimeTicks)cur.dur=ticks(JFI[o.jf].RunTimeTicks);
+  vid.src=o.src;const st=o.start||0;if(st>0)vid.addEventListener("loadedmetadata",function f(){vid.removeEventListener("loadedmetadata",f);try{vid.currentTime=st}catch(e){}});vid.play().catch(()=>{})}
+async function play(id,fromStart){const d=IA[id];pl.hidden=false;$("pT").textContent=d.title;$("spin").hidden=false;showBar();
+  const u=await fileFor(id);if(pl.hidden)return;if(!u){pl.hidden=true;toast(netOK?"This movie has no playable copy. Try another one.":"No internet connection.");return}
+  const pos=LS.get("cue-pos",{})[id];startPlayer({key:id,title:d.title,src:u,start:!fromStart&&pos>60?pos-5:0});
   const r=LS.get("cue-recent",[]).filter(x=>x.identifier!==id);r.unshift(lite(d));LS.set("cue-recent",r.slice(0,20));homeLoaded=false}
-function closePlayer(){if(pl.dataset.id&&vid.currentTime>0){const p=LS.get("cue-pos",{});p[pl.dataset.id]=vid.duration&&vid.currentTime>vid.duration-120?0:vid.currentTime;LS.set("cue-pos",p)}
-  vid.pause();vid.removeAttribute("src");vid.load();pl.hidden=true;pl.dataset.id="";const b=$("ov").querySelector("[data-play]");if(!$("ov").hidden&&b){openMovie(b.dataset.play)}}
+function savePos(){if(!cur)return;const t=curTime(),dd=curDur();if(t<=0)return;const p=LS.get("cue-pos",{});p[cur.key]=dd&&t>dd-120?0:t;LS.set("cue-pos",p)}
+function closePlayer(){savePos();jfReport(true);vid.pause();vid.removeAttribute("src");vid.load();pl.hidden=true;cur=null;
+  const ov=$("ov");if(!ov.hidden){const b=ov.querySelector("[data-play],[data-jfplay]");if(b&&b.dataset.play)openMovie(b.dataset.play);else if(b)openJF(b.dataset.jfplay)}}
+function seek(by){if(!cur)return;const t=Math.max(0,curTime()+by);if(cur.offset&&cur.fallback){if(t<cur.offset||t>cur.offset+(vid.duration||0)-2){const f=cur.fallback(t);cur.offset=f.offset;vid.src=f.src;vid.play().catch(()=>{});return}}vid.currentTime=Math.min(Math.max(0,t-cur.offset),vid.duration||t)}
 vid.addEventListener("playing",()=>{$("spin").hidden=true;showBar()});
 vid.addEventListener("waiting",()=>{$("spin").hidden=false});
-vid.addEventListener("timeupdate",()=>{$("pI").style.width=(vid.duration?vid.currentTime/vid.duration*100:0)+"%";$("pTime").textContent=`${tf(vid.currentTime)} / ${tf(vid.duration)}`;if(Math.floor(vid.currentTime)%15===0&&vid.currentTime>1){const p=LS.get("cue-pos",{});p[pl.dataset.id]=vid.currentTime;LS.set("cue-pos",p)}});
-vid.addEventListener("ended",()=>{const p=LS.get("cue-pos",{});p[pl.dataset.id]=0;LS.set("cue-pos",p);closePlayer()});
-vid.addEventListener("error",()=>{if(pl.hidden||!vid.getAttribute("src"))return;const c=LS.get("cue-files",{});delete c[pl.dataset.id];LS.set("cue-files",c);closePlayer();toast("This movie couldn't load. Try again or pick another.")});
+vid.addEventListener("timeupdate",()=>{const t=curTime(),dd=curDur();$("pI").style.width=(dd?t/dd*100:0)+"%";$("pTime").textContent=`${tf(t)} / ${tf(dd)}`;
+  if(Date.now()-lastRep>15000&&t>1){lastRep=Date.now();savePos();jfReport(false)}});
+vid.addEventListener("ended",()=>{if(cur){const p=LS.get("cue-pos",{});p[cur.key]=0;LS.set("cue-pos",p)}closePlayer()});
+vid.addEventListener("error",()=>{if(pl.hidden||!vid.getAttribute("src")||!cur)return;
+  if(cur.fallback&&!cur.fell){cur.fell=true;const at=cur.start&&!vid.currentTime?cur.start:curTime();const f=cur.fallback(at);cur.offset=f.offset;$("spin").textContent="Converting for your TV…";$("spin").hidden=false;vid.src=f.src;vid.play().catch(()=>{});return}
+  if(!cur.jf){const c=LS.get("cue-files",{});delete c[cur.key];LS.set("cue-files",c)}
+  const wasJF=cur.jf;closePlayer();toast(wasJF?"This file couldn't play. Is your PC still on?":"This movie couldn't load. Try again or pick another.")});
 
 /* ---------- Navigation ---------- */
-function rerender(){if(page==="home"&&!homeLoaded)loadHome();if(page==="search")renderSearch();if(page==="list")renderList();$("ver").textContent=VERSION}
-function focusFirst(){const t=document.querySelector(`#p-${page} .tile, #p-${page} .kb button, #p-${page} .opt, #p-${page} .btn`)||document.querySelector(`.rail [data-go="${page}"]`);t&&focusEl(t)}
+function rerender(){if(page==="home"&&!homeLoaded)loadHome();if(page==="search")renderSearch();if(page==="list")renderList();if(page==="mine")renderMine();$("ver").textContent=VERSION}
+function focusFirst(){const t=document.querySelector(`#p-${page} .tile, #p-${page} .kb button, #p-${page} input, #p-${page} .opt, #p-${page} .btn`)||document.querySelector(`.rail [data-go="${page}"]`);t&&focusEl(t)}
 function go(p,into){page=p;for(const s of document.querySelectorAll(".page"))s.hidden=s.id!=="p-"+p;for(const b of document.querySelectorAll(".rail button"))b.classList.toggle("on",b.dataset.go===p);rerender();if(into)focusFirst()}
 function focusEl(el){if(!el)return;el.focus({preventScroll:true});
   const tr=el.closest(".track");if(tr){tr.scrollLeft=Math.max(0,el.offsetLeft-tr.offsetLeft-tr.clientWidth*.35)}
   const row=el.closest("#rows .row");if(row){const rs=$("rows");let y=0;for(const r of rs.children){if(r===row)break;y+=r.offsetHeight}rs.style.transform=`translateY(${-y}px)`}
   if(el.closest(".pad,.ov"))el.scrollIntoView({block:"nearest"});
-  if(el.dataset.ia&&page==="home"&&$("ov").hidden)hero(el.dataset.ia)}
-function focusables(){const root=$("ov").hidden?document:$("ov");return [...root.querySelectorAll("button")].filter(b=>!b.closest("[hidden]")&&b.getBoundingClientRect().width>0)}
+  if(el.dataset.ia&&page==="home"&&$("ov").hidden)hero(el.dataset.ia);if(el.dataset.jf&&page==="home"&&$("ov").hidden)heroJF(el.dataset.jf)}
+function focusables(){const root=$("ov").hidden?document:$("ov");return [...root.querySelectorAll("button,input")].filter(b=>!b.closest("[hidden]")&&b.getBoundingClientRect().width>0)}
 function move(dx,dy){const a=document.activeElement,list=focusables();if(!list.includes(a)){focusFirst();return}
   const tr=a.closest(".track");if(tr&&dx){const sib=dx>0?a.nextElementSibling:a.previousElementSibling;if(sib){focusEl(sib);return}if(dx>0)return}
   const row=a.closest(".row");if(row&&dy){const nr=dy>0?row.nextElementSibling:row.previousElementSibling;if(nr&&nr.classList.contains("row")){const ts=[...nr.querySelectorAll(".tile")],ax=a.getBoundingClientRect().left;let best=ts[0],bd=1e9;for(const t of ts){const d=Math.abs(t.getBoundingClientRect().left-ax);if(d<bd){bd=d;best=t}}focusEl(best)}return}
@@ -252,6 +327,10 @@ let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show"
 function act(b){const D=b.dataset;
   if(D.go){go(D.go,true);return}
   if(D.ia){openMovie(D.ia);return}
+  if(D.jf){openJF(D.jf);return}
+  if(D.jfplay){playJF(D.jfplay,D.start==="0");return}
+  if(D.jfgo){LS.set("cue-jfurl",$("jfUrl").value.trim());jfConnect();return}
+  if(D.jfout){JF=null;LS.set("cue-jf",null);homeLoaded=false;renderMine();focusFirst();toast("Signed out of your movie server");return}
   if(D.play){play(D.play,D.start==="0");return}
   if(D.save){let l=LS.get("cue-list",[]);const on=l.some(x=>x.identifier===D.save);l=on?l.filter(x=>x.identifier!==D.save):[lite(IA[D.save]),...l];LS.set("cue-list",l);homeLoaded=false;b.textContent=on?"Save to my list":"Remove from my list";toast(on?"Removed from your list":"Saved to your list");return}
   if(D.key){q=D.key==="del"?q.slice(0,-1):D.key==="clr"?"":(q+D.key.toLowerCase()).slice(0,30);renderSearch();return}
@@ -260,10 +339,12 @@ function act(b){const D=b.dataset;
 }
 window.addEventListener("keydown",e=>{if(pl.hidden)return;e.preventDefault();e.stopImmediatePropagation();const k=e.key;showBar();
   if(k==="Enter"||k===" "||k==="MediaPlayPause"||k==="MediaPlay"||k==="MediaPause")vid.paused?vid.play():vid.pause();
-  else if(k==="ArrowRight"||k==="MediaFastForward")vid.currentTime=Math.min(vid.duration||0,vid.currentTime+(k==="ArrowRight"?10:30));
-  else if(k==="ArrowLeft"||k==="MediaRewind")vid.currentTime=Math.max(0,vid.currentTime-(k==="ArrowLeft"?10:30));
+  else if(k==="ArrowRight"||k==="MediaFastForward")seek(k==="ArrowRight"?10:30);
+  else if(k==="ArrowLeft"||k==="MediaRewind")seek(-(k==="ArrowLeft"?10:30));
   else if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack")closePlayer()},true);
 document.addEventListener("keydown",e=>{const k=e.key,m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k];
+  const inp=document.activeElement&&document.activeElement.tagName==="INPUT";
+  if(inp){if(m&&(k==="ArrowUp"||k==="ArrowDown")){e.preventDefault();move(...m)}else if(k==="Escape"){document.activeElement.blur();focusEl(document.querySelector(`.rail [data-go="${page}"]`))}else if(k==="Enter"&&document.activeElement.id==="jfPw"){e.preventDefault();act({dataset:{jfgo:"1"}})}return}
   if(m){e.preventDefault();move(...m);return}
   if(k==="Enter"){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==="BUTTON")act(a);return}
   if(k==="Escape"||k==="GoBack"||k==="BrowserBack"){e.preventDefault();cueBack();return}
