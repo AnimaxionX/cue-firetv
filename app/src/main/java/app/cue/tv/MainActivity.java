@@ -119,6 +119,34 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Which of these streaming apps are installed? Returns a JSON array of their names. */
+        @JavascriptInterface
+        public String installedApps(String namesJson) {
+            org.json.JSONArray out = new org.json.JSONArray();
+            try {
+                org.json.JSONArray names = new org.json.JSONArray(namesJson);
+                for (int i = 0; i < names.length(); i++) {
+                    String n = names.getString(i);
+                    if (findApp(n) != null) out.put(n);
+                }
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
+
+        /** Opens a web page (for example JustWatch) in the Fire TV browser. */
+        @JavascriptInterface
+        public void openUrl(String url) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ex) {
+                    Toast.makeText(MainActivity.this, "No web browser on this Fire TV. Install Silk or Firefox from the Appstore.", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void openService(String service, String title) { openProvider(service, title); }
     }

@@ -88,6 +88,10 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 .hint{position:absolute;right:2.4rem;bottom:1.6rem;color:var(--soft);font-size:1.4rem;z-index:6}
 .toast{position:absolute;left:50%;bottom:3rem;transform:translateX(-50%);background:#fff;color:#1b1112;font-weight:700;padding:1.2rem 2.4rem;border-radius:1.2rem;opacity:0;transition:opacity .2s;z-index:9}
 .toast.show{opacity:1}
+.rail .nag{margin-top:auto;display:block;font-size:1.4rem;line-height:1.3;background:rgba(0,0,0,.25);border-radius:1rem;padding:1rem 1.2rem;text-align:left}
+.rail .nag+.clock{margin-top:1.2rem}
+.rail .nag[hidden]{display:none}
+.chooser{margin-top:1.2rem}
 .tile img.real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity .3s}
 .tile.has-img img.real{opacity:1}
 .tile .tag,.tile.done::after{z-index:2}
@@ -114,6 +118,7 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
   <button data-go="tonight"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2a10 10 0 1 0 8 15A8 8 0 0 1 14 2z"/></svg>Tonight</button>
   <button data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Search</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg>My list</button>
+  <button class="nag" id="keyNag" data-go="settings">Posters are off. Turn on in Settings</button>
   <div class="clock" id="clock"></div>
 </nav>
 <main>
@@ -231,7 +236,7 @@ const have=new Set(M.map(f=>norm(f.t)+f.y));
 const ALL=M.slice();
 for(const r of (window.CAT||[])){if(have.has(norm(r[0])+r[1]))continue;const id=ALL.length;ALL.push({id,t:r[0],y:r[1],cast:r[2],g:r[3],ex:r[4],d:r[5]||"",rt:0,m:[...new Set(r[3].flatMap(g=>GMOOD[g]||[]))],cat:true})}
 for(const f of ALL)f.k=norm(f.t);
-const svcFor=f=>f.cat?[]:svcOf(f);
+const svcFor=f=>[];
 
 let page="home",lastFocus={},q="",wiz={mood:null,time:null,who:["me"]};
 const MO=Object.fromEntries(MOODS);
@@ -251,7 +256,7 @@ function renderHome(){
   $("rows").innerHTML=rowsData().map(([h,l,t],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2><div class="track">${l.map(f=>tile(f,t&&t(f))).join("")}</div></div>`).join("");
   hero(rowsData()[0][1][0]);
 }
-function whyLine(f,w){const b=[];const mt=f.g.filter(g=>(w[g]||0)>.5);if(mt.length)b.push(`You rate ${mt[0].toLowerCase()} highly`);b.push("Feels "+f.m.map(m=>MO[m].toLowerCase()).join(" and "));if(f.cat)return b.join(". ")+".";const sv=svcOf(f).filter(s=>S.svcs.includes(s));b.push(sv.length?`On ${sv.join(" and ")}, which you have`:`On ${svcOf(f)[0]}`);return b.join(". ")+"."}
+function whyLine(f,w){const b=[];const mt=f.g.filter(g=>(w[g]||0)>.5);if(mt.length)b.push(`You rate ${mt[0].toLowerCase()} highly`);b.push("Feels "+f.m.map(m=>MO[m].toLowerCase()).join(" and "));return b.join(". ")+".";const sv=svcOf(f).filter(s=>S.svcs.includes(s));b.push(sv.length?`On ${sv.join(" and ")}, which you have`:`On ${svcOf(f)[0]}`);return b.join(". ")+"."}
 function hero(f){const w=taste();$("heroBg").innerHTML=poster(f,1);$("heroT").textContent=f.t;
   $("heroF").innerHTML=`<b>${match(f,w)}% match</b><span>${f.y}</span>${f.rt?`<span>${fmt(f.rt)}</span>`:""}<span>${esc(f.g.join(" · "))}</span><span>${esc(f.d)}</span>`;$("heroW").textContent=whyLine(f,w)}
 function renderTonight(){
@@ -260,7 +265,7 @@ function renderTonight(){
   $("tTime").innerHTML=[["105","Under 1h 45m"],["150","Under 2h 30m"],["999","All night"]].map(([k,l])=>o("time",k,l,wiz.time===k)).join("");
   $("tWho").innerHTML=o("who","me","Just me",wiz.who.length===1)+Object.entries(FR).map(([k,f])=>o("who",k,"+ "+f.n,wiz.who.includes(k))).join("");
   const w=taste(),fr=wiz.who.filter(k=>FR[k]);
-  const res=M.filter(f=>S.rated[f.id]==null&&(!wiz.mood||f.m.includes(wiz.mood))&&f.rt<=(+wiz.time||999)&&!fr.some(k=>FR[k].no.some(g=>f.g.includes(g)))&&svcOf(f).some(s=>S.svcs.includes(s)))
+  const res=M.filter(f=>S.rated[f.id]==null&&(!wiz.mood||f.m.includes(wiz.mood))&&f.rt<=(+wiz.time||999)&&!fr.some(k=>FR[k].no.some(g=>f.g.includes(g))))
     .map(f=>({f,s:match(f,w)+fr.filter(k=>FR[k].like.some(g=>f.g.includes(g))).length*8+(S.list.includes(f.id)?10:0)})).sort((a,b)=>b.s-a.s).slice(0,3);
   $("tHead").textContent=res.length?"Your three picks":"Nothing fits. Try another mood or more time.";
   $("tPicks").innerHTML=res.map(r=>tile(r.f,match(r.f,w)+"%")).join("");
@@ -279,7 +284,7 @@ function renderSearch(){
 function renderList(){const l=S.list.map(i=>ALL[i]).filter(Boolean);$("lSub").textContent=l.length?`${l.length} saved. Seen ones are marked.`:"Nothing saved yet. Open any film and choose Save.";$("lRes").innerHTML=l.map(f=>tile(f)).join("")}
 function openOv(id){
   const f=ALL[id],w=taste(),r=S.rated[id]||0,ov=$("ov");lastFocus.ov=document.activeElement;const sv=svcFor(f);
-  ov.innerHTML=`<div class="p">${poster(f)}</div><div><h1>${esc(f.t)}</h1><div class="facts"><b>${match(f,w)}% match</b><span>${f.y}</span>${f.rt?`<span>${fmt(f.rt)}</span>`:""}</div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(f.cat?f.ex:whyLine(f,w))}</p><dl>${f.d?`<dt>Director</dt><dd>${esc(f.d)}</dd>`:""}${f.cast&&f.cast.length?`<dt>Starring</dt><dd>${esc(f.cast.join(", "))}</dd>`:""}<dt>Genres</dt><dd>${esc(f.g.join(", "))}</dd>${f.m.length?`<dt>Feels</dt><dd>${esc(f.m.map(m=>MO[m]).join(", "))}</dd>`:""}<dt>Watch on</dt><dd class="wo">${sv.length?esc(sv.join(", ")):"Streaming info not connected yet"}</dd></dl><div class="acts">${sv.length?`<button class="btn pri" data-play="${id}">Watch on ${esc(sv[0])}</button>`:""}<button class="btn${sv.length?"":" pri"}" data-save="${id}">${S.list.includes(id)?"Remove from list":"Save to list"}</button></div><p style="margin:1.4rem 0 .4rem;color:var(--soft)">${r?"Your rating":"Seen it? Rate it"}</p><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${n<=r?"f":""}" data-rate="${id}" data-n="${n}" aria-label="${n} stars">★</button>`).join("")}</div>${f.cat?`<p style="color:var(--soft);font-size:1.4rem;margin-top:1.6rem">Summary from Wikipedia, CC BY-SA.</p>`:""}</div>`;
+  ov.innerHTML=`<div class="p">${poster(f)}</div><div><h1>${esc(f.t)}</h1><div class="facts"><b>${match(f,w)}% match</b><span>${f.y}</span>${f.rt?`<span>${fmt(f.rt)}</span>`:""}</div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(f.cat?f.ex:whyLine(f,w))}</p><dl>${f.d?`<dt>Director</dt><dd>${esc(f.d)}</dd>`:""}${f.cast&&f.cast.length?`<dt>Starring</dt><dd>${esc(f.cast.join(", "))}</dd>`:""}<dt>Genres</dt><dd>${esc(f.g.join(", "))}</dd>${f.m.length?`<dt>Feels</dt><dd>${esc(f.m.map(m=>MO[m]).join(", "))}</dd>`:""}<dt>Watch on</dt><dd class="wo">${sv.length?esc(sv.join(", ")):(tmKey()?"Checking…":"Press Play to choose an app")}</dd></dl><div class="acts">${sv.length?`<button class="btn pri" data-play="${id}">Watch on ${esc(sv[0])}</button>`:""}<button class="btn${sv.length?"":" pri"}" data-save="${id}">${S.list.includes(id)?"Remove from list":"Save to list"}</button></div><p style="margin:1.4rem 0 .4rem;color:var(--soft)">${r?"Your rating":"Seen it? Rate it"}</p><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${n<=r?"f":""}" data-rate="${id}" data-n="${n}" aria-label="${n} stars">★</button>`).join("")}</div>${f.cat?`<p style="color:var(--soft);font-size:1.4rem;margin-top:1.6rem">Summary from Wikipedia, CC BY-SA.</p>`:""}</div>`;
   ov.hidden=false;ov.dataset.id=id;ov.querySelector(".btn.pri").focus();
 }
 function closeOv(){const ov=$("ov");ov.hidden=true;rerender();const lf=lastFocus.ov;const t=lf&&document.body.contains(lf)?lf:document.querySelector(`#p-${page} [data-open="${ov.dataset.id}"]`)||firstIn(page);t&&focusEl(t)}
@@ -365,7 +370,7 @@ const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes
 mo.observe(document.querySelector("main"),{childList:true,subtree:true});
 
 const _hero=hero;
-hero=function(f){_hero(f);if(!tmKey())return;tmdb(f).then(m=>{if(!m||!m.b||$("heroT").textContent!==f.t)return;$("heroBg").innerHTML=`<img alt="" src="${IMG}w1280${esc(m.b)}" style="width:100%;height:100%;object-fit:cover">`})};
+hero=function(f){_hero(f);$("keyNag").hidden=!!tmKey();if(!tmKey())return;tmdb(f).then(m=>{if(!m||!m.b||$("heroT").textContent!==f.t)return;$("heroBg").innerHTML=`<img alt="" src="${IMG}w1280${esc(m.b)}" style="width:100%;height:100%;object-fit:cover">`})};
 
 /* Where to watch + free playback on the film page */
 async function providers(f){const m=await tmdb(f);if(!m)return null;const ck="w"+m.id+region();const c=cache[ck];if(c&&Date.now()-c.at<864e5)return c;
@@ -382,7 +387,9 @@ async function archive(f){
 }
 const _openOv=openOv;
 openOv=function(id){_openOv(id);const f=ALL[id],ov=$("ov");const acts=ov.querySelector(".acts");if(!acts)return;
-  const box=document.createElement("div");box.className="live";box.innerHTML=`<p class="lv-h">${tmKey()?"Finding where to watch…":"Connect TMDB in Settings for posters and where to watch."}</p>`;acts.after(box);
+  for(const b of acts.querySelectorAll(".btn"))b.classList.remove("pri");
+  acts.insertAdjacentHTML("afterbegin",`<button class="btn pri" data-playmenu="${id}">▶ Play</button>`);focusEl(acts.querySelector("[data-playmenu]"));
+  const box=document.createElement("div");box.className="live";box.innerHTML=tmKey()?`<p class="lv-h">Finding where to watch…</p>`:`<p class="lv-h">Posters and exact streaming info are off. <button class="btn" data-go="settings" style="padding:.4rem 1.2rem;font-size:1.5rem">Turn them on</button></p>`;acts.after(box);
   if(!tmKey()&&!(f.free||f.y<=1980))return;
   (async()=>{
     const [m,w,a]=await Promise.all([tmdb(f),providers(f),archive(f)]);if(ov.hidden||+ov.dataset.id!==id)return;
@@ -399,7 +406,8 @@ openOv=function(id){_openOv(id);const f=ALL[id],ov=$("ov");const acts=ov.querySe
     const wo=ov.querySelector(".wo");if(wo&&w){const all=[...w.stream,...w.free].map(x=>x.n);wo.textContent=all.length?all.join(", "):(rb.length?"Rent or buy only":`Not streaming in ${region()}`)}
     if(a&&wo&&!w)wo.textContent="Free on the Internet Archive";
     if(btns.length){const sb=ov.querySelector("[data-save]");sb&&sb.classList.remove("pri")}
-    box.innerHTML=h;const first=box.querySelector(".btn.pri");if(first)focusEl(first);
+    if(!tmKey())h+=`<p class="lv-h">Posters and exact streaming info are off. <button class="btn" data-go="settings" style="padding:.4rem 1.2rem;font-size:1.5rem">Turn them on</button></p>`;
+    box.innerHTML=h;for(const b of box.querySelectorAll(".btn.pri"))b.classList.remove("pri");
   })();
 };
 
@@ -421,6 +429,23 @@ window.addEventListener("keydown",e=>{if(pl.hidden)return;e.preventDefault();e.s
   else if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack")closePlayer()},true);
 const _back=window.cueBack;window.cueBack=()=>{if(!pl.hidden){closePlayer();return true}return _back()};
 
+/* Play: free copy first, then the streaming app, then whatever streaming apps you have */
+const KNOWN=["Netflix","Prime Video","Disney+","Hulu","Max","Peacock","Paramount+","Apple TV","Tubi","Pluto TV","The Roku Channel","Plex","Crackle","Freevee","YouTube","Starz","MGM+","AMC+","Kanopy","Hoopla"];
+function myApps(){try{if(window.CueAndroid&&CueAndroid.installedApps){const j=JSON.parse(CueAndroid.installedApps(JSON.stringify(KNOWN)));if(j.length)return j}}catch(e){}return null}
+async function playMenu(id,btn){
+  const f=ALL[id],ov=$("ov");btn.textContent="▶ Finding it…";
+  const [a,w]=await Promise.all([archive(f),tmKey()?providers(f):null]);btn.textContent="▶ Play";
+  if(a){playFree(f,a.u);return}
+  const streams=w?[...w.stream,...w.free].map(x=>x.n):[];
+  if(streams.length===1){act({dataset:{prov:streams[0],title:f.t}});return}
+  let box=ov.querySelector(".chooser");if(!box){box=document.createElement("div");box.className="chooser";ov.querySelector(".acts").after(box)}
+  const apps=streams.length?streams:(myApps()||KNOWN.slice(0,8));
+  const jw=`https://www.justwatch.com/${region().toLowerCase()==="gb"?"uk":region().toLowerCase()}/search?q=${encodeURIComponent(f.t)}`;
+  box.innerHTML=`<p class="lv-h">${streams.length?`${esc(f.t)} is streaming on:`:"Pick an app to watch it in:"}</p><div class="acts">${apps.map(n=>`<button class="btn" data-prov="${esc(n)}" data-title="${esc(f.t)}">${esc(n)}</button>`).join("")}<button class="btn" data-url="${esc(jw)}">Look it up on JustWatch</button></div>`;
+  focusEl(box.querySelector(".btn"));
+}
+
+const CUE_VERSION="1.0";
 /* Settings page */
 const sp=document.createElement("section");sp.className="page pad";sp.id="p-settings";sp.hidden=true;document.querySelector("main").insertBefore(sp,$("ov"));
 const rb=document.createElement("button");rb.dataset.go="settings";rb.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 5v-2l-2.2-.4a7 7 0 0 0-.7-1.7l1.3-1.8-1.4-1.4-1.8 1.3a7 7 0 0 0-1.7-.7L14 3h-2l-.4 2.2a7 7 0 0 0-1.7.7L8.1 4.6 6.7 6l1.3 1.8a7 7 0 0 0-.7 1.7L5 11v2l2.2.4c.2.6.4 1.2.7 1.7L6.6 17l1.4 1.4 1.8-1.3c.5.3 1.1.5 1.7.7L12 21h2l.4-2.2c.6-.2 1.2-.4 1.7-.7l1.8 1.3 1.4-1.4-1.3-1.8c.3-.5.5-1.1.7-1.7z"/></svg>Settings`;
@@ -430,12 +455,14 @@ function renderSettings(){const k=tmKey();
   sp.innerHTML=`<h1>Settings</h1><p class="sub">Cue is free to set up. Posters and where-to-watch come from TMDB, free classics from the Internet Archive.</p>
   <div class="step"><h2>Your country</h2><div class="opts">${["US","GB","CA","AU","IE"].map(r=>`<button class="opt${region()===r?" sel":""}" data-region="${r}">${r==="GB"?"UK":r}</button>`).join("")}</div></div>
   <div class="step"><h2>TMDB key ${k?"· connected":"· not connected"}</h2>
-  <p class="sub" style="margin:0 0 .8rem">${k?"Posters and streaming info are on.":"Get a free key at themoviedb.org (Settings, then API) and enter it with the keys below."}</p>
+  <p class="sub" style="margin:0 0 .8rem">${k?"Posters and streaming info are on.":"On your phone: sign up free at themoviedb.org, open Settings, then API, and request a key. Copy the short one called API Key (32 letters and numbers) and type it below."}</p>
   <div class="qbox key" style="font-size:2.6rem;max-width:60rem">${esc(draft)}</div>
   <div class="kb" style="grid-template-columns:repeat(8,4.6rem)">${"0123456789abcdef".split("").map(c=>`<button data-hex="${c}">${c}</button>`).join("")}<button class="wide" data-hex="del" style="grid-column:span 2">Delete</button><button class="wide" data-hex="clr" style="grid-column:span 2">Clear</button><button class="wide" data-hex="save" style="grid-column:span 4;background:var(--red);color:#fff">Save key</button></div></div>
-  <p class="lv-c">${netOK?"":"This preview can't reach the internet. Posters and playing work in the Fire TV app."} This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`}
+  <p class="lv-c">${netOK?"":"This preview can't reach the internet. Posters and playing work in the Fire TV app."} This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p class="lv-c">Cue version ${CUE_VERSION}</p>`}
 const _rr=rerender;rerender=function(){if(page==="settings")renderSettings();else _rr()};
 const _act=act;act=function(b){const D=b.dataset;
+  if(D.playmenu!=null){playMenu(+D.playmenu,b);return}
+  if(D.url){if(window.CueAndroid&&CueAndroid.openUrl)CueAndroid.openUrl(D.url);else window.open(D.url,"_blank");return}
   if(D.free!=null){const f=ALL[+D.free];archive(f).then(a=>a?playFree(f,a.u):toast("No free copy found"));return}
   if(D.prov){if(window.CueAndroid&&CueAndroid.openProvider)CueAndroid.openProvider(D.prov,D.title||"");else toast(`On Fire TV this opens ${D.prov}`);return}
   if(D.region){LS.set("cue-region",D.region);renderSettings();focusEl(sp.querySelector(`[data-region="${D.region}"]`));return}
