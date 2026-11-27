@@ -85,13 +85,15 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 .stars button{font-size:3.2rem;line-height:1;color:#4a3a3c;padding:.2rem .4rem;border-radius:.6rem;border:.25rem solid transparent}
 .stars button.f{color:var(--sun)}
 .stars button:focus{border-color:#fff}
-.hint{position:absolute;right:2.4rem;bottom:1.6rem;color:var(--soft);font-size:1.4rem;z-index:6}
+.hint{position:absolute;right:0;bottom:0;padding:.6rem 2.4rem .8rem;background:var(--bg);border-top-left-radius:1rem;color:var(--soft);font-size:1.4rem;z-index:6}
 .toast{position:absolute;left:50%;bottom:3rem;transform:translateX(-50%);background:#fff;color:#1b1112;font-weight:700;padding:1.2rem 2.4rem;border-radius:1.2rem;opacity:0;transition:opacity .2s;z-index:9}
 .toast.show{opacity:1}
 .rail .nag{margin-top:auto;display:block;font-size:1.4rem;line-height:1.3;background:rgba(0,0,0,.25);border-radius:1rem;padding:1rem 1.2rem;text-align:left}
 .rail .nag+.clock{margin-top:1.2rem}
 .rail .nag[hidden]{display:none}
 .chooser{margin-top:1.2rem}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:2.4rem .8rem .7rem;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent);font-weight:700;font-size:1.4rem;line-height:1.2;display:none}
+.tile.has-img .cap{display:block}
 .tile img.real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity .3s}
 .tile.has-img img.real{opacity:1}
 .tile .tag,.tile.done::after{z-index:2}
@@ -293,7 +295,7 @@ function firstIn(p){return document.querySelector(`#p-${p} .tile, #p-${p} .opt, 
 function go(p,focusContent){page=p;for(const s of document.querySelectorAll(".page"))s.hidden=s.id!=="p-"+p;for(const b of document.querySelectorAll(".rail button"))b.classList.toggle("on",b.dataset.go===p);rerender();if(focusContent){const t=firstIn(p);t&&focusEl(t)}}
 function focusEl(el){el.focus({preventScroll:true});
   const tr=el.closest(".track");if(tr){const x=el.offsetLeft-tr.offsetLeft;tr.scrollLeft=Math.max(0,x-tr.clientWidth*.35)}
-  const row=el.closest(".row");if(row){const i=+row.dataset.row;const rs=$("rows");let y=0;for(const r of rs.children){if(+r.dataset.row>=i)break;y+=r.offsetHeight}rs.style.transform=`translateY(${-y}px)`}
+  const row=el.closest("#rows .row");if(row){const i=+row.dataset.row;const rs=$("rows");let y=0;for(const r of rs.children){if(+r.dataset.row>=i)break;y+=r.offsetHeight}rs.style.transform=`translateY(${-y}px)`}
   if(el.closest(".pad,.ov"))el.scrollIntoView({block:"nearest"});
   if(el.dataset.open!=null&&page==="home"&&$("ov").hidden)hero(ALL[+el.dataset.open]);
 }
@@ -421,7 +423,7 @@ const tfmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.
 vid.addEventListener("timeupdate",()=>{$("pI").style.width=(vid.duration?vid.currentTime/vid.duration*100:0)+"%";$("pTime").textContent=`${tfmt(vid.currentTime)} / ${tfmt(vid.duration)}`;if(Math.floor(vid.currentTime)%15===0){const pos=LS.get("cue-pos",{});pos[pl.dataset.id]=vid.currentTime;LS.set("cue-pos",pos)}});
 vid.addEventListener("error",()=>{toast("This film couldn't load. Check your connection.");closePlayer()});
 function playFree(f,src){pl.hidden=false;pl.dataset.id=f.id;$("pT").textContent=f.t;vid.src=src;const pos=LS.get("cue-pos",{})[f.id];if(pos>30)vid.currentTime=pos-5;vid.play().catch(()=>{});showBar()}
-function closePlayer(){vid.pause();vid.removeAttribute("src");vid.load();pl.hidden=true;const b=$("ov").querySelector("[data-free]");b&&focusEl(b)}
+function closePlayer(){vid.pause();vid.removeAttribute("src");vid.load();pl.hidden=true;const b=$("ov").querySelector("[data-free],[data-iaplay],[data-playmenu]");b&&focusEl(b)}
 window.addEventListener("keydown",e=>{if(pl.hidden)return;e.preventDefault();e.stopImmediatePropagation();const k=e.key;showBar();
   if(k==="Enter"||k===" "||k==="MediaPlayPause"||k==="MediaPlay"||k==="MediaPause")vid.paused?vid.play():vid.pause();
   else if(k==="ArrowRight"||k==="MediaFastForward")vid.currentTime=Math.min(vid.duration||0,vid.currentTime+(k==="ArrowRight"?10:30));
@@ -445,7 +447,34 @@ async function playMenu(id,btn){
   focusEl(box.querySelector(".btn"));
 }
 
-const CUE_VERSION="1.0";
+const CUE_VERSION="1.1";
+/* Free movies: thousands of public-domain films from the Internet Archive, played inside Cue */
+const FREEROWS=[["Most watched",""],["Horror","subject:(horror)"],["Comedy","subject:(comedy)"],["Westerns","subject:(western)"],["Film noir and crime","subject:(noir OR crime)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi)"],["Silent classics","subject:(silent)"],["Cartoons and family","subject:(cartoon OR animation OR family)"]];
+const IA={};let freeLoaded=false;
+const fp=document.createElement("section");fp.className="page pad";fp.id="p-free";fp.hidden=true;document.querySelector("main").insertBefore(fp,$("ov"));
+const fb=document.createElement("button");fb.dataset.go="free";fb.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm6 4v8l6-4z"/></svg>Free`;
+document.querySelector('.rail [data-go="search"]').before(fb);
+const iaText=h=>{const d=new DOMParser().parseFromString(String(h||""),"text/html");return (d.body.textContent||"").replace(/\s+/g," ").trim()};
+const iaTile=d=>`<button class="tile" data-ia="${esc(d.identifier)}" aria-label="${esc(d.title)}"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><rect width="200" height="300" fill="#2a1d1f"/><text x="14" y="270" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="22" fill="#fff">${esc(String(d.title).slice(0,22).toUpperCase())}</text></svg><img class="real" alt="" loading="lazy" src="https://archive.org/services/img/${encodeURIComponent(d.identifier)}" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"><span class="cap">${esc(d.title)}</span>${d.year?`<span class="tag">${esc(String(d.year).slice(0,4))}</span>`:""}</button>`;
+async function loadFree(){
+  fp.innerHTML=`<h1>Free movies</h1><p class="sub">Public-domain films from the Internet Archive. Press OK and they play right here, free and legal.</p><div id="freeRows"><p class="lv-h">Loading free movies…</p></div>`;
+  const base="collection:(feature_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity)";
+  const res=await Promise.all(FREEROWS.map(([,q])=>getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(base+(q?" AND "+q:""))}&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&sort[]=downloads+desc&rows=30&output=json`)));
+  const rows=res.map((j,i)=>[FREEROWS[i][0],(j?.response?.docs||[]).filter(d=>d.identifier&&d.title)]).filter(r=>r[1].length);
+  if(!rows.length){$("freeRows").innerHTML=`<p class="lv-h">${netOK?"Couldn't reach the Internet Archive. Check your connection and open Free movies again.":"Free movies load in the Fire TV app. This preview can't reach the internet."}</p>`;freeLoaded=false;return}
+  for(const [,l] of rows)for(const d of l)IA[d.identifier]=d;
+  $("freeRows").innerHTML=rows.map(([h,l],i)=>`<div class="row frow" data-row="f${i}"><h2 style="padding-left:.8rem">${esc(h)}</h2><div class="track" style="padding-left:.8rem">${l.map(iaTile).join("")}</div></div>`).join("");
+  freeLoaded=true;const t=fp.querySelector(".tile");if(t&&document.activeElement.closest("#p-free,.rail [data-go=free]")===null)return;t&&focusEl(t);
+}
+async function iaFile(id){const ck="m"+id;if(cache[ck])return cache[ck];
+  const md=await getJSON(`https://archive.org/metadata/${encodeURIComponent(id)}`);if(!md)return null;
+  const fs=(md.files||[]).filter(x=>/\.mp4$/i.test(x.name));const pick=["h.264","h.264 IA","MPEG4","512Kb MPEG4"].map(fm=>fs.find(x=>x.format===fm)).find(Boolean)||fs[0];
+  if(!pick)return null;cache[ck]=`https://archive.org/download/${encodeURIComponent(id)}/${pick.name.split("/").map(encodeURIComponent).join("/")}`;keep();return cache[ck]}
+function openIA(id){const d=IA[id];if(!d)return;const ov=$("ov");lastFocus.ov=document.activeElement;ov.dataset.id="";
+  const desc=iaText(Array.isArray(d.description)?d.description[0]:d.description);
+  ov.innerHTML=`<div class="p"><img alt="" src="https://archive.org/services/img/${encodeURIComponent(id)}" style="width:100%;height:100%;object-fit:cover;background:#2a1d1f"></div><div><h1>${esc(d.title)}</h1><div class="facts"><b>Free</b>${d.year?`<span>${esc(String(d.year).slice(0,4))}</span>`:""}<span>Public domain</span></div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(desc.length>420?desc.slice(0,417).replace(/\s\S*$/,"")+"…":desc||"A free film from the Internet Archive.")}</p><div class="acts"><button class="btn pri" data-iaplay="${esc(id)}">▶ Play now</button></div><p class="lv-c">From the Internet Archive. Press Back to return.</p></div>`;
+  ov.hidden=false;focusEl(ov.querySelector("[data-iaplay]"))}
+
 /* Settings page */
 const sp=document.createElement("section");sp.className="page pad";sp.id="p-settings";sp.hidden=true;document.querySelector("main").insertBefore(sp,$("ov"));
 const rb=document.createElement("button");rb.dataset.go="settings";rb.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 5v-2l-2.2-.4a7 7 0 0 0-.7-1.7l1.3-1.8-1.4-1.4-1.8 1.3a7 7 0 0 0-1.7-.7L14 3h-2l-.4 2.2a7 7 0 0 0-1.7.7L8.1 4.6 6.7 6l1.3 1.8a7 7 0 0 0-.7 1.7L5 11v2l2.2.4c.2.6.4 1.2.7 1.7L6.6 17l1.4 1.4 1.8-1.3c.5.3 1.1.5 1.7.7L12 21h2l.4-2.2c.6-.2 1.2-.4 1.7-.7l1.8 1.3 1.4-1.4-1.3-1.8c.3-.5.5-1.1.7-1.7z"/></svg>Settings`;
@@ -459,8 +488,10 @@ function renderSettings(){const k=tmKey();
   <div class="qbox key" style="font-size:2.6rem;max-width:60rem">${esc(draft)}</div>
   <div class="kb" style="grid-template-columns:repeat(8,4.6rem)">${"0123456789abcdef".split("").map(c=>`<button data-hex="${c}">${c}</button>`).join("")}<button class="wide" data-hex="del" style="grid-column:span 2">Delete</button><button class="wide" data-hex="clr" style="grid-column:span 2">Clear</button><button class="wide" data-hex="save" style="grid-column:span 4;background:var(--red);color:#fff">Save key</button></div></div>
   <p class="lv-c">${netOK?"":"This preview can't reach the internet. Posters and playing work in the Fire TV app."} This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p class="lv-c">Cue version ${CUE_VERSION}</p>`}
-const _rr=rerender;rerender=function(){if(page==="settings")renderSettings();else _rr()};
+const _rr=rerender;rerender=function(){if(page==="settings")renderSettings();else if(page==="free"){if(!freeLoaded)loadFree()}else _rr()};
 const _act=act;act=function(b){const D=b.dataset;
+  if(D.ia){openIA(D.ia);return}
+  if(D.iaplay){const d=IA[D.iaplay];b.textContent="▶ Loading…";iaFile(D.iaplay).then(u=>{b.textContent="▶ Play now";u?playFree({id:"ia:"+D.iaplay,t:d.title},u):toast("This film has no playable copy. Try another.")});return}
   if(D.playmenu!=null){playMenu(+D.playmenu,b);return}
   if(D.url){if(window.CueAndroid&&CueAndroid.openUrl)CueAndroid.openUrl(D.url);else window.open(D.url,"_blank");return}
   if(D.free!=null){const f=ALL[+D.free];archive(f).then(a=>a?playFree(f,a.u):toast("No free copy found"));return}
