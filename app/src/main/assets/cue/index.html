@@ -111,399 +111,169 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 .ptrack i{display:block;height:100%;width:0;background:var(--sun)}
 .pbar small{grid-column:1/-1;color:#cbbdbe;font-size:1.4rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tile.has-img svg{visibility:hidden}
+#sRes .tile{width:9.6rem}
+#sRes{gap:1rem}
+#p-search .kb{grid-template-columns:repeat(9,4rem)}
+#p-search .kb button{height:4rem;font-size:1.7rem}
+.spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 3rem "Big Shoulders Display",sans-serif;color:#fff;background:rgba(0,0,0,.5);padding:1rem 2.4rem;border-radius:1rem}
+.spin[hidden]{display:none}
 </style>
 </head>
 <body>
 <nav class="rail" aria-label="Main">
   <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M33.5 15.5A12 12 0 1 0 33.5 32.5" fill="none" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/><path d="M22 18.5v11l9-5.5z" fill="#c8102e"/></svg>Cue</div>
   <button data-go="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</button>
-  <button data-go="tonight"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2a10 10 0 1 0 8 15A8 8 0 0 1 14 2z"/></svg>Tonight</button>
   <button data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Search</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg>My list</button>
-  <button class="nag" id="keyNag" data-go="settings">Posters are off. Turn on in Settings</button>
+  <button data-go="about"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>About</button>
   <div class="clock" id="clock"></div>
 </nav>
 <main>
   <section class="page" id="p-home">
-    <div class="hero"><div class="bg" id="heroBg"></div><div class="txt"><h1 id="heroT"></h1><div class="facts" id="heroF"></div><p id="heroW"></p></div></div>
-    <div class="rows"><div class="rows-in" id="rows"></div></div>
-  </section>
-  <section class="page pad" id="p-tonight" hidden>
-    <h1>What are we in the mood for?</h1>
-    <p class="sub">Three quick choices, then three picks. Nothing else to scroll.</p>
-    <div class="step"><h2>Mood</h2><div class="opts" id="tMood"></div></div>
-    <div class="step"><h2>Time</h2><div class="opts" id="tTime"></div></div>
-    <div class="step"><h2>Who's watching</h2><div class="opts" id="tWho"></div></div>
-    <div class="step"><h2 id="tHead"></h2><div class="track" id="tPicks" style="padding-left:.8rem"></div></div>
+    <div class="hero"><div class="bg" id="heroBg"></div><div class="txt"><h1 id="heroT">Free movies</h1><div class="facts" id="heroF"></div><p id="heroW">Every movie here plays right inside Cue. Free, legal, no other apps.</p></div></div>
+    <div class="rows"><div class="rows-in" id="rows"><p class="lv-h" style="padding:0 3.6rem">Loading movies…</p></div></div>
   </section>
   <section class="page pad" id="p-search" hidden>
     <h1>Search</h1>
-    <div class="srch"><div><div class="qbox" id="qbox"></div><div class="kb" id="kb"></div></div><div><h2 style="font-size:2.4rem" id="sHead">Popular with people like you</h2><div class="grid" id="sRes"></div></div></div>
+    <div class="srch"><div><div class="qbox" id="qbox"></div><div class="kb" id="kb"></div></div><div style="min-width:0"><h2 style="font-size:2.4rem" id="sHead">Type a title, actor or genre</h2><div class="grid" id="sRes"></div></div></div>
   </section>
   <section class="page pad" id="p-list" hidden>
-    <h1>My list</h1><p class="sub" id="lSub"></p><div class="grid" id="lRes" style="padding-left:.8rem"></div>
+    <h1>My list</h1><p class="sub" id="lSub"></p><div class="grid" id="lRes"></div>
+  </section>
+  <section class="page pad" id="p-about" hidden>
+    <h1>About Cue</h1>
+    <p class="sub" style="max-width:60rem">Cue plays public-domain movies from the Internet Archive: classics whose copyright has expired, free for anyone to watch. Nothing here needs another app or a subscription.</p>
+    <div class="step"><h2>Remote</h2><p class="sub">Arrows move. OK opens and plays. During a movie, OK pauses, left and right skip 10 seconds, Back closes. Cue remembers where you stopped.</p></div>
+    <div class="opts"><button class="opt" data-clear="recent">Clear Continue watching</button></div>
+    <p class="lv-c" style="margin-top:2.4rem">Cue version <span id="ver"></span> · Movies and images from the Internet Archive (archive.org)</p>
   </section>
   <section class="ov" id="ov" hidden></section>
+  <section class="player" id="player" hidden><video id="vid" playsinline></video><div class="pbar"><b id="pT"></b><div class="ptrack"><i id="pI"></i></div><span id="pTime"></span><small>OK play or pause · ◀ ▶ skip 10s · Back to close</small></div><div class="spin" id="spin">Loading…</div></section>
   <div class="hint">Arrows to move · OK to choose · Back to go back</div>
   <div class="toast" id="toast" role="status"></div>
 </main>
-<script src="catalog.js"></script>
-<script src="config.js"></script>
 <script>
 {
-const M=[
-["Paddington 2",2017,"Paul King",103,["Family","Comedy"],["cozy","funny","heartfelt"]],
-["Knives Out",2019,"Rian Johnson",130,["Mystery","Comedy"],["funny","tense"]],
-["Arrival",2016,"Denis Villeneuve",116,["Sci-fi","Drama"],["mind","heartfelt"]],
-["Mad Max: Fury Road",2015,"George Miller",120,["Action"],["epic","tense"]],
-["Spirited Away",2001,"Hayao Miyazaki",125,["Animation","Fantasy"],["cozy","epic","mind"]],
-["Parasite",2019,"Bong Joon-ho",132,["Thriller","Drama"],["tense","mind"]],
-["The Grand Budapest Hotel",2014,"Wes Anderson",99,["Comedy"],["funny","cozy"]],
-["Get Out",2017,"Jordan Peele",104,["Horror","Thriller"],["tense","mind"]],
-["Before Sunrise",1995,"Richard Linklater",101,["Romance","Drama"],["heartfelt","cozy"]],
-["Inception",2010,"Christopher Nolan",148,["Sci-fi","Action"],["mind","epic"]],
-["Everything Everywhere All at Once",2022,"Daniel Kwan & Daniel Scheinert",139,["Sci-fi","Comedy"],["mind","funny","heartfelt"]],
-["The Princess Bride",1987,"Rob Reiner",98,["Fantasy","Comedy"],["cozy","funny"]],
-["Heat",1995,"Michael Mann",170,["Crime","Thriller"],["tense","epic"]],
-["Lady Bird",2017,"Greta Gerwig",94,["Drama","Comedy"],["heartfelt","funny"]],
-["Alien",1979,"Ridley Scott",117,["Horror","Sci-fi"],["tense"]],
-["Moonlight",2016,"Barry Jenkins",111,["Drama"],["heartfelt"]],
-["Hunt for the Wilderpeople",2016,"Taika Waititi",101,["Comedy","Family"],["funny","heartfelt","cozy"]],
-["The Matrix",1999,"Lana & Lilly Wachowski",136,["Sci-fi","Action"],["mind","epic"]],
-["Amélie",2001,"Jean-Pierre Jeunet",122,["Romance","Comedy"],["cozy","heartfelt"]],
-["Lawrence of Arabia",1962,"David Lean",227,["Drama"],["epic"]],
-["Whiplash",2014,"Damien Chazelle",106,["Drama"],["tense"]],
-["Coco",2017,"Lee Unkrich",105,["Animation","Family"],["heartfelt","cozy"]],
-["Zodiac",2007,"David Fincher",157,["Crime","Mystery"],["tense","mind"]],
-["Groundhog Day",1993,"Harold Ramis",101,["Comedy","Fantasy"],["funny","cozy","mind"]],
-["Portrait of a Lady on Fire",2019,"Céline Sciamma",122,["Romance","Drama"],["heartfelt"]],
-["Dune: Part Two",2024,"Denis Villeneuve",166,["Sci-fi","Action"],["epic"]],
-["Prisoners",2013,"Denis Villeneuve",153,["Thriller","Crime"],["tense"]],
-["The Iron Giant",1999,"Brad Bird",86,["Animation","Family"],["heartfelt","cozy"]],
-["Seven Samurai",1954,"Akira Kurosawa",207,["Action","Drama"],["epic"]],
-["Hot Fuzz",2007,"Edgar Wright",121,["Action","Comedy"],["funny"]],
-["Eternal Sunshine of the Spotless Mind",2004,"Michel Gondry",108,["Romance","Sci-fi"],["mind","heartfelt"]],
-["Rear Window",1954,"Alfred Hitchcock",112,["Thriller","Mystery"],["tense","cozy"]],
-["Spider-Man: Into the Spider-Verse",2018,"Persichetti, Ramsey & Rothman",117,["Animation","Action"],["epic","funny"]],
-["The Shining",1980,"Stanley Kubrick",146,["Horror"],["tense"]],
-["Little Women",2019,"Greta Gerwig",135,["Drama","Romance"],["heartfelt","cozy"]],
-["Past Lives",2023,"Celine Song",106,["Romance","Drama"],["heartfelt"]],
-["Top Gun: Maverick",2022,"Joseph Kosinski",130,["Action"],["epic"]],
-["Ex Machina",2014,"Alex Garland",108,["Sci-fi","Thriller"],["mind","tense"]],
-["The Nice Guys",2016,"Shane Black",116,["Comedy","Crime"],["funny"]],
-["My Neighbor Totoro",1988,"Hayao Miyazaki",86,["Animation","Family"],["cozy"]],
-["Interstellar",2014,"Christopher Nolan",169,["Sci-fi","Drama"],["epic","mind","heartfelt"]],
-["Gone Girl",2014,"David Fincher",149,["Thriller","Mystery"],["tense","mind"]]
-].map((r,i)=>({id:i,t:r[0],y:r[1],d:r[2],rt:r[3],g:r[4],m:r[5]}));
-const MOODS=[["cozy","Cozy"],["funny","Funny"],["tense","Edge of seat"],["mind","Mind-bending"],["heartfelt","Heartfelt"],["epic","Big and epic"]];
-const SVC=["Kestrel","Orbit","Lantern","Free with ads"];
-const FR={sam:{n:"Sam",like:["Comedy","Animation","Family"],no:["Horror"]},alex:{n:"Alex",like:["Sci-fi","Thriller","Crime"],no:["Romance"]}};
-const PAL={Action:["#ff5a1f","#2a0a05"],Comedy:["#ffd23f","#e8462b"],Drama:["#2f5d8a","#0f1c2e"],Sci_fi:["#18c3b8","#0b1a3a"],Horror:["#7a0d19","#0a0506"],Thriller:["#3b3b3b","#c8102e"],Romance:["#ff7aa2","#6b1240"],Animation:["#7dd56f","#1f6fb2"],Family:["#ffb347","#3a7d44"],Fantasy:["#a58cff","#1d1650"],Mystery:["#5b4b8a","#120f1f"],Crime:["#d9a441","#141414"]};
-const svcOf=f=>{const s=[];if(f.id%3!==1)s.push(SVC[f.id%3===0?0:1]);if(f.id%4===2)s.push(SVC[2]);if(f.id%5===0)s.push(SVC[3]);if(!s.length)s.push(SVC[(f.id+1)%3]);return s};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const DEF={moods:["mind","funny"],time:140,friends:["sam"],svcs:["Kestrel","Orbit","Free with ads"],list:[2,4,10,25,30,32,40],rated:{0:5,9:4,16:5,17:4,13:4,14:2,6:5,22:3},log:{0:"2026-11-22",9:"2026-11-15",16:"2026-11-08",17:"2026-10-31",13:"2026-10-24",14:"2026-10-18",6:"2026-10-11",22:"2026-10-02"},skip:[]};
-let S,TV=false;
-try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("cue-v1")||"{}"))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
-const save=()=>{try{localStorage.setItem("cue-v1",JSON.stringify(S))}catch(e){}};
+const VERSION="1.2";
 const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let netOK=true;
+async function getJSON(u){try{const r=await fetch(u);if(!r.ok)return null;return await r.json()}catch(e){netOK=false;return null}}
+const BASE="collection:(feature_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity OR trailer)";
+const ROWS=[["Most watched",""],["Horror","subject:(horror)"],["Comedy","subject:(comedy)"],["Westerns","subject:(western)"],["Film noir and crime","subject:(noir OR crime)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi)"],["Action and adventure","subject:(action OR adventure OR war)"],["Romance and drama","subject:(romance OR drama)"],["Silent classics","subject:(silent)"],["Cartoons and family","subject:(cartoon OR animation OR family)"]];
+const IA={};
+const search=(q,rows)=>getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(BASE+(q?" AND "+q:""))}&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&sort[]=downloads+desc&rows=${rows||30}&output=json`).then(j=>{const d=(j?.response?.docs||[]).filter(x=>x.identifier&&x.title);for(const x of d)IA[x.identifier]=Object.assign(IA[x.identifier]||{},x);return d});
+const img=id=>`https://archive.org/services/img/${encodeURIComponent(id)}`;
+const yr=d=>d&&d.year?String(d.year).slice(0,4):"";
+const text=h=>{const d=new DOMParser().parseFromString(String(Array.isArray(h)?h[0]:h||""),"text/html");return (d.body.textContent||"").replace(/\s+/g," ").trim()};
+const short=(t,n)=>t.length>n?t.slice(0,n-3).replace(/\s\S*$/,"")+"…":t;
+const lite=d=>({identifier:d.identifier,title:d.title,year:d.year||"",description:short(text(d.description),400)});
+const tile=(d,tag)=>`<button class="tile" data-ia="${esc(d.identifier)}" aria-label="${esc(d.title)}"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><rect width="200" height="300" fill="#2a1d1f"/><text x="14" y="270" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="22" fill="#fff">${esc(String(d.title).slice(0,20).toUpperCase())}</text></svg><img class="real" alt="" loading="lazy" src="${img(d.identifier)}" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"><span class="cap">${esc(d.title)}</span>${tag?`<span class="tag">${esc(tag)}</span>`:yr(d)?`<span class="tag">${esc(yr(d))}</span>`:""}</button>`;
+let page="home",lastFocus=null,q="",homeLoaded=false;
 
-function poster(f,small){
-  let s=(f.id+7)*2654435761%2147483647||1;const r=()=>(s=s*16807%2147483647)/2147483647;
-  const p=PAL[f.g[0].replace("-","_")]||["#c8102e","#1b1112"];const q=PAL[(f.g[1]||f.g[0]).replace("-","_")]||p;
-  const gid="g"+f.id+(small?"s":"");let shapes="";const kind=f.id%4;
-  if(kind===0){for(let i=0;i<5;i++)shapes+=`<circle cx="${100+(r()-.5)*90}" cy="${120+(r()-.5)*90}" r="${110-i*20}" fill="none" stroke="${i%2?p[0]:q[0]}" stroke-width="${6+r()*10}" opacity=".8"/>`}
-  else if(kind===1){for(let i=0;i<9;i++)shapes+=`<rect x="${-40+i*30}" y="-20" width="14" height="340" fill="${i%2?p[0]:q[0]}" opacity="${.35+r()*.5}" transform="rotate(${-18} 100 150)"/>`}
-  else if(kind===2){shapes=`<circle cx="${60+r()*80}" cy="${80+r()*40}" r="${48+r()*20}" fill="${q[0]}"/>`;for(let i=0;i<4;i++){const y=170+i*28;shapes+=`<path d="M-10 ${y} Q 50 ${y-30-r()*30} 100 ${y} T 210 ${y} V 320 H -10Z" fill="${i%2?p[1]:p[0]}" opacity="${.55+i*.12}"/>`}}
-  else{for(let i=0;i<6;i++){const c=60+r()*80,y=40+i*40;shapes+=`<polygon points="${c},${y} ${c+40+r()*40},${y+60} ${c-40-r()*40},${y+60}" fill="${i%2?q[0]:p[0]}" opacity=".7"/>`}}
-  const words=f.t.split(" ");let lines=[],cur="";const mx=small?14:12;
-  for(const w of words){if((cur+" "+w).trim().length>mx&&cur){lines.push(cur);cur=w}else cur=(cur+" "+w).trim()}lines.push(cur);
-  lines=lines.slice(0,4);const fs=lines.length>2?22:28;
-  const tx=small?"":lines.map((l,i)=>`<text x="14" y="${300-14-(lines.length-1-i)*fs*0.95}" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="${fs}" fill="#fff">${esc(l.toUpperCase())}</text>`).join("");
-  return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[1]}"/><stop offset="1" stop-color="${q[1]}"/></linearGradient><linearGradient id="${gid}b" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient></defs><rect width="200" height="300" fill="url(#${gid})"/>${shapes}<rect width="200" height="300" fill="url(#${gid}b)"/>${tx}${small?"":`<text x="186" y="24" text-anchor="end" font-family="Instrument Sans,sans-serif" font-size="12" font-weight="700" fill="#fff" opacity=".85">${f.y}</text>`}</svg>`;
+/* ---------- Home ---------- */
+async function loadHome(){
+  const res=await Promise.all(ROWS.map(([,qq])=>search(qq,30)));
+  const recent=LS.get("cue-recent",[]).filter(r=>r.identifier);
+  const rows=[];if(recent.length)rows.push(["Continue watching",recent,r=>{const p=LS.get("cue-pos",{})[r.identifier];return p?Math.round(p/60)+" min in":""}]);
+  const list=LS.get("cue-list",[]);if(list.length)rows.push(["My list",list,null]);
+  res.forEach((d,i)=>{if(d.length)rows.push([ROWS[i][0],d,null])});
+  if(!res.some(d=>d.length)){$("rows").innerHTML=`<p class="lv-h" style="padding:0 3.6rem">${netOK?"Couldn't reach the movie library. Check your internet connection, then press OK to try again.":"Movies load in the Cue app on your Fire TV or phone. This preview can't reach the internet."} </p><div style="padding:1rem 3.6rem"><button class="btn pri" data-retry="1">Try again</button></div>`;return}
+  for(const [,l] of rows)for(const d of l)IA[d.identifier]=Object.assign(IA[d.identifier]||{},d);
+  $("rows").innerHTML=rows.map(([h,l,t],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2><div class="track">${l.map(d=>tile(d,t&&t(d))).join("")}</div></div>`).join("");
+  homeLoaded=true;if(page==="home"&&(!document.activeElement||document.activeElement===document.body||document.activeElement.closest(".rail")===null)){const t=$("rows").querySelector(".tile");t&&focusEl(t)}
 }
+function hero(id){const d=IA[id];if(!d)return;$("heroBg").innerHTML=`<img alt="" src="${img(id)}" style="width:100%;height:100%;object-fit:cover;filter:blur(1.2rem) saturate(1.2);transform:scale(1.15);opacity:.75">`;
+  $("heroT").textContent=d.title;$("heroF").innerHTML=`<b>Free</b>${yr(d)?`<span>${esc(yr(d))}</span>`:""}<span>Plays in Cue</span>`;$("heroW").textContent=short(text(d.description)||"A free movie from the Internet Archive.",180)}
 
-function taste(){
-  const w={};let n={};
-  for(const [id,rt] of Object.entries(S.rated)){const f=ALL[id];if(!f)continue;for(const g of f.g){w[g]=(w[g]||0)+(rt-3);n[g]=(n[g]||0)+1}}
-  for(const g in w)w[g]=w[g]/Math.sqrt(n[g]);return w;
-}
-function match(f,w){let sc=0;for(const g of f.g)sc+=(w[g]||0);return Math.max(35,Math.min(98,Math.round(66+sc*9)))}
-const fmt=m=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m`;
-
-
-
-const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g,"");
-const GMOOD={Comedy:["funny"],Family:["cozy"],Animation:["cozy"],Romance:["heartfelt"],Drama:["heartfelt"],Horror:["tense"],Thriller:["tense"],Crime:["tense"],Mystery:["mind"],"Sci-fi":["mind"],Action:["epic"],Fantasy:["epic"]};
-const have=new Set(M.map(f=>norm(f.t)+f.y));
-const ALL=M.slice();
-for(const r of (window.CAT||[])){if(have.has(norm(r[0])+r[1]))continue;const id=ALL.length;ALL.push({id,t:r[0],y:r[1],cast:r[2],g:r[3],ex:r[4],d:r[5]||"",rt:0,m:[...new Set(r[3].flatMap(g=>GMOOD[g]||[]))],cat:true})}
-for(const f of ALL)f.k=norm(f.t);
-const svcFor=f=>[];
-
-let page="home",lastFocus={},q="",wiz={mood:null,time:null,who:["me"]};
-const MO=Object.fromEntries(MOODS);
-const tile=(f,tag)=>`<button class="tile${S.rated[f.id]!=null?" done":""}" data-open="${f.id}" aria-label="${esc(f.t)}">${poster(f)}${tag?`<span class="tag">${esc(tag)}</span>`:""}</button>`;
-function rowsData(){
-  const w=taste(),un=M.filter(f=>S.rated[f.id]==null),bym=f=>match(f,w);
-  const top=[...un].sort((a,b)=>bym(b)-bym(a));
-  const fav=Object.entries(S.rated).filter(([,r])=>r>=5).map(([id])=>ALL[id]).filter(Boolean)[0];
-  const R=[["Picked for you tonight",top.slice(0,10),f=>bym(f)+"%"],["Your list",S.list.map(i=>ALL[i]).filter(f=>f&&S.rated[f.id]==null),null]];
-  if(fav)R.push([`Because you loved ${fav.t}`,un.filter(f=>f.g.some(g=>fav.g.includes(g))).sort((a,b)=>bym(b)-bym(a)).slice(0,10),null]);
-  R.push(["Done before 10 o'clock",un.filter(f=>f.rt<=110).sort((a,b)=>a.rt-b.rt),f=>fmt(f.rt)]);
-  for(const m of ["mind","tense","cozy","epic"])R.push([MO[m],top.filter(f=>f.m.includes(m)),null]);
-  R.push(["Seen it",Object.keys(S.rated).map(i=>ALL[i]).filter(Boolean),f=>"★".repeat(S.rated[f.id])]);
-  return R.filter(r=>r[1].length);
-}
-function renderHome(){
-  $("rows").innerHTML=rowsData().map(([h,l,t],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2><div class="track">${l.map(f=>tile(f,t&&t(f))).join("")}</div></div>`).join("");
-  hero(rowsData()[0][1][0]);
-}
-function whyLine(f,w){const b=[];const mt=f.g.filter(g=>(w[g]||0)>.5);if(mt.length)b.push(`You rate ${mt[0].toLowerCase()} highly`);b.push("Feels "+f.m.map(m=>MO[m].toLowerCase()).join(" and "));return b.join(". ")+".";const sv=svcOf(f).filter(s=>S.svcs.includes(s));b.push(sv.length?`On ${sv.join(" and ")}, which you have`:`On ${svcOf(f)[0]}`);return b.join(". ")+"."}
-function hero(f){const w=taste();$("heroBg").innerHTML=poster(f,1);$("heroT").textContent=f.t;
-  $("heroF").innerHTML=`<b>${match(f,w)}% match</b><span>${f.y}</span>${f.rt?`<span>${fmt(f.rt)}</span>`:""}<span>${esc(f.g.join(" · "))}</span><span>${esc(f.d)}</span>`;$("heroW").textContent=whyLine(f,w)}
-function renderTonight(){
-  const o=(grp,k,l,sel)=>`<button class="opt${sel?" sel":""}" data-w="${grp}" data-k="${k}">${esc(l)}</button>`;
-  $("tMood").innerHTML=MOODS.map(([k,l])=>o("mood",k,l,wiz.mood===k)).join("");
-  $("tTime").innerHTML=[["105","Under 1h 45m"],["150","Under 2h 30m"],["999","All night"]].map(([k,l])=>o("time",k,l,wiz.time===k)).join("");
-  $("tWho").innerHTML=o("who","me","Just me",wiz.who.length===1)+Object.entries(FR).map(([k,f])=>o("who",k,"+ "+f.n,wiz.who.includes(k))).join("");
-  const w=taste(),fr=wiz.who.filter(k=>FR[k]);
-  const res=M.filter(f=>S.rated[f.id]==null&&(!wiz.mood||f.m.includes(wiz.mood))&&f.rt<=(+wiz.time||999)&&!fr.some(k=>FR[k].no.some(g=>f.g.includes(g))))
-    .map(f=>({f,s:match(f,w)+fr.filter(k=>FR[k].like.some(g=>f.g.includes(g))).length*8+(S.list.includes(f.id)?10:0)})).sort((a,b)=>b.s-a.s).slice(0,3);
-  $("tHead").textContent=res.length?"Your three picks":"Nothing fits. Try another mood or more time.";
-  $("tPicks").innerHTML=res.map(r=>tile(r.f,match(r.f,w)+"%")).join("");
-}
+/* ---------- Search ---------- */
 const KEYS="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
+let sT,sN=0;
 function renderSearch(){
   $("qbox").textContent=q;
   if(!$("kb").children.length)$("kb").innerHTML=KEYS.map(k=>`<button data-key="${k}">${k}</button>`).join("")+`<button class="wide" data-key=" ">Space</button><button class="wide" data-key="del">Delete</button><button class="wide" data-key="clr">Clear</button>`;
-  const w=taste(),s=norm(q).trim();let r,total=0;
-  if(s){const hits=[];for(const f of ALL){let sc=0;if(f.k===s)sc=100;else if(f.k.startsWith(s))sc=80;else if((" "+f.k).includes(" "+s))sc=60;else if(s.length>2&&(" "+norm(f.d)).includes(" "+s)||(f.cast||[]).some(c=>(" "+norm(c)).includes(" "+s)))sc=50;else if(s.length>3&&f.k.includes(s))sc=30;if(sc)hits.push([sc+(f.cat?0:15)+f.y/1000,f])}
-    total=hits.length;r=hits.sort((a,b)=>b[0]-a[0]).slice(0,18).map(x=>x[1])}
-  else r=[...M].sort((a,b)=>match(b,w)-match(a,w)).slice(0,9);
-  $("sHead").textContent=s?(total?`${total.toLocaleString()} film${total===1?"":"s"}${total>18?", best 18 shown":""}`:"No films found"):`Search ${ALL.length.toLocaleString()} films by title, director or star`;
-  $("sRes").innerHTML=r.map(f=>tile(f)).join("")||`<p class="empty">Nothing matches "${esc(q)}". Try fewer letters.</p>`;
+  clearTimeout(sT);const s=q.trim();
+  if(!s){$("sHead").textContent="Type a title, actor or genre";$("sRes").innerHTML="";return}
+  $("sHead").textContent="Searching…";
+  sT=setTimeout(async()=>{const n=++sN;const words=s.replace(/[^\w ]/g," ").split(/\s+/).filter(Boolean).map(w=>w+"*").join(" AND ");
+    const d=await search(`(title:(${words}) OR subject:(${words}) OR creator:(${words}))`,18);if(n!==sN)return;
+    $("sHead").textContent=d.length?`${d.length===18?"Top 18":d.length} movie${d.length===1?"":"s"} you can play`:(netOK?"No free movies match that. Try another word.":"Search works in the Cue app, not in this preview.");
+    $("sRes").innerHTML=d.map(x=>tile(x)).join("")},450);
 }
-function renderList(){const l=S.list.map(i=>ALL[i]).filter(Boolean);$("lSub").textContent=l.length?`${l.length} saved. Seen ones are marked.`:"Nothing saved yet. Open any film and choose Save.";$("lRes").innerHTML=l.map(f=>tile(f)).join("")}
-function openOv(id){
-  const f=ALL[id],w=taste(),r=S.rated[id]||0,ov=$("ov");lastFocus.ov=document.activeElement;const sv=svcFor(f);
-  ov.innerHTML=`<div class="p">${poster(f)}</div><div><h1>${esc(f.t)}</h1><div class="facts"><b>${match(f,w)}% match</b><span>${f.y}</span>${f.rt?`<span>${fmt(f.rt)}</span>`:""}</div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(f.cat?f.ex:whyLine(f,w))}</p><dl>${f.d?`<dt>Director</dt><dd>${esc(f.d)}</dd>`:""}${f.cast&&f.cast.length?`<dt>Starring</dt><dd>${esc(f.cast.join(", "))}</dd>`:""}<dt>Genres</dt><dd>${esc(f.g.join(", "))}</dd>${f.m.length?`<dt>Feels</dt><dd>${esc(f.m.map(m=>MO[m]).join(", "))}</dd>`:""}<dt>Watch on</dt><dd class="wo">${sv.length?esc(sv.join(", ")):(tmKey()?"Checking…":"Press Play to choose an app")}</dd></dl><div class="acts">${sv.length?`<button class="btn pri" data-play="${id}">Watch on ${esc(sv[0])}</button>`:""}<button class="btn${sv.length?"":" pri"}" data-save="${id}">${S.list.includes(id)?"Remove from list":"Save to list"}</button></div><p style="margin:1.4rem 0 .4rem;color:var(--soft)">${r?"Your rating":"Seen it? Rate it"}</p><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${n<=r?"f":""}" data-rate="${id}" data-n="${n}" aria-label="${n} stars">★</button>`).join("")}</div>${f.cat?`<p style="color:var(--soft);font-size:1.4rem;margin-top:1.6rem">Summary from Wikipedia, CC BY-SA.</p>`:""}</div>`;
-  ov.hidden=false;ov.dataset.id=id;ov.querySelector(".btn.pri").focus();
-}
-function closeOv(){const ov=$("ov");ov.hidden=true;rerender();const lf=lastFocus.ov;const t=lf&&document.body.contains(lf)?lf:document.querySelector(`#p-${page} [data-open="${ov.dataset.id}"]`)||firstIn(page);t&&focusEl(t)}
-function rerender(){({home:renderHome,tonight:renderTonight,search:renderSearch,list:renderList})[page]()}
-function firstIn(p){return document.querySelector(`#p-${p} .tile, #p-${p} .opt, #p-${p} .kb button`)||document.querySelector(`.rail [data-go="${p}"]`)}
-function go(p,focusContent){page=p;for(const s of document.querySelectorAll(".page"))s.hidden=s.id!=="p-"+p;for(const b of document.querySelectorAll(".rail button"))b.classList.toggle("on",b.dataset.go===p);rerender();if(focusContent){const t=firstIn(p);t&&focusEl(t)}}
-function focusEl(el){el.focus({preventScroll:true});
-  const tr=el.closest(".track");if(tr){const x=el.offsetLeft-tr.offsetLeft;tr.scrollLeft=Math.max(0,x-tr.clientWidth*.35)}
-  const row=el.closest("#rows .row");if(row){const i=+row.dataset.row;const rs=$("rows");let y=0;for(const r of rs.children){if(+r.dataset.row>=i)break;y+=r.offsetHeight}rs.style.transform=`translateY(${-y}px)`}
+/* ---------- My list ---------- */
+function renderList(){const l=LS.get("cue-list",[]);$("lSub").textContent=l.length?`${l.length} saved. OK to open, then Play now.`:"Nothing saved yet. Open any movie and choose Save to my list.";$("lRes").innerHTML=l.map(d=>tile(d)).join("")}
+/* ---------- Movie page ---------- */
+function openMovie(id){const d=IA[id];if(!d)return;const ov=$("ov");if(!document.activeElement.closest("#ov"))lastFocus=document.activeElement;
+  const inList=LS.get("cue-list",[]).some(x=>x.identifier===id);const pos=LS.get("cue-pos",{})[id];
+  ov.innerHTML=`<div class="p"><img alt="" src="${img(id)}" style="width:100%;height:100%;object-fit:cover;background:#2a1d1f"></div><div><h1>${esc(d.title)}</h1><div class="facts"><b>Free</b>${yr(d)?`<span>${esc(yr(d))}</span>`:""}<span>Public domain</span></div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(short(text(d.description)||"A free movie from the Internet Archive.",460))}</p><div class="acts"><button class="btn pri" data-play="${esc(id)}">▶ ${pos>60?"Resume":"Play now"}</button>${pos>60?`<button class="btn" data-play="${esc(id)}" data-start="0">Start over</button>`:""}<button class="btn" data-save="${esc(id)}">${inList?"Remove from my list":"Save to my list"}</button></div><p class="lv-c">From the Internet Archive. Press Back to return.</p></div>`;
+  ov.hidden=false;focusEl(ov.querySelector("[data-play]"))}
+function closeMovie(){$("ov").hidden=true;if(page==="list")renderList();if(lastFocus&&document.body.contains(lastFocus))focusEl(lastFocus);else focusFirst()}
+
+/* ---------- Player ---------- */
+const pl=$("player"),vid=$("vid");let hideT;
+const showBar=()=>{pl.classList.add("ui");clearTimeout(hideT);hideT=setTimeout(()=>!vid.paused&&pl.classList.remove("ui"),3500)};
+const tf=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+async function fileFor(id){const c=LS.get("cue-files",{});if(c[id])return c[id];
+  const md=await getJSON(`https://archive.org/metadata/${encodeURIComponent(id)}`);if(!md)return null;
+  const fs=(md.files||[]).filter(x=>/\.mp4$/i.test(x.name));const pick=["h.264","h.264 IA","MPEG4","512Kb MPEG4"].map(f=>fs.find(x=>x.format===f)).find(Boolean)||fs[0];
+  if(!pick)return null;c[id]=`https://archive.org/download/${encodeURIComponent(id)}/${pick.name.split("/").map(encodeURIComponent).join("/")}`;LS.set("cue-files",c);return c[id]}
+async function play(id,fromStart){const d=IA[id];pl.hidden=false;pl.dataset.id=id;$("pT").textContent=d.title;$("spin").hidden=false;showBar();
+  const u=await fileFor(id);if(pl.hidden||pl.dataset.id!==id)return;if(!u){closePlayer();toast(netOK?"This movie has no playable copy. Try another one.":"No internet connection.");return}
+  vid.src=u;const pos=LS.get("cue-pos",{})[id];if(!fromStart&&pos>60)vid.currentTime=pos-5;vid.play().catch(()=>{});
+  const r=LS.get("cue-recent",[]).filter(x=>x.identifier!==id);r.unshift(lite(d));LS.set("cue-recent",r.slice(0,20));homeLoaded=false}
+function closePlayer(){if(pl.dataset.id&&vid.currentTime>0){const p=LS.get("cue-pos",{});p[pl.dataset.id]=vid.duration&&vid.currentTime>vid.duration-120?0:vid.currentTime;LS.set("cue-pos",p)}
+  vid.pause();vid.removeAttribute("src");vid.load();pl.hidden=true;pl.dataset.id="";const b=$("ov").querySelector("[data-play]");if(!$("ov").hidden&&b){openMovie(b.dataset.play)}}
+vid.addEventListener("playing",()=>{$("spin").hidden=true;showBar()});
+vid.addEventListener("waiting",()=>{$("spin").hidden=false});
+vid.addEventListener("timeupdate",()=>{$("pI").style.width=(vid.duration?vid.currentTime/vid.duration*100:0)+"%";$("pTime").textContent=`${tf(vid.currentTime)} / ${tf(vid.duration)}`;if(Math.floor(vid.currentTime)%15===0&&vid.currentTime>1){const p=LS.get("cue-pos",{});p[pl.dataset.id]=vid.currentTime;LS.set("cue-pos",p)}});
+vid.addEventListener("ended",()=>{const p=LS.get("cue-pos",{});p[pl.dataset.id]=0;LS.set("cue-pos",p);closePlayer()});
+vid.addEventListener("error",()=>{if(pl.hidden||!vid.getAttribute("src"))return;const c=LS.get("cue-files",{});delete c[pl.dataset.id];LS.set("cue-files",c);closePlayer();toast("This movie couldn't load. Try again or pick another.")});
+
+/* ---------- Navigation ---------- */
+function rerender(){if(page==="home"&&!homeLoaded)loadHome();if(page==="search")renderSearch();if(page==="list")renderList();$("ver").textContent=VERSION}
+function focusFirst(){const t=document.querySelector(`#p-${page} .tile, #p-${page} .kb button, #p-${page} .opt, #p-${page} .btn`)||document.querySelector(`.rail [data-go="${page}"]`);t&&focusEl(t)}
+function go(p,into){page=p;for(const s of document.querySelectorAll(".page"))s.hidden=s.id!=="p-"+p;for(const b of document.querySelectorAll(".rail button"))b.classList.toggle("on",b.dataset.go===p);rerender();if(into)focusFirst()}
+function focusEl(el){if(!el)return;el.focus({preventScroll:true});
+  const tr=el.closest(".track");if(tr){tr.scrollLeft=Math.max(0,el.offsetLeft-tr.offsetLeft-tr.clientWidth*.35)}
+  const row=el.closest("#rows .row");if(row){const rs=$("rows");let y=0;for(const r of rs.children){if(r===row)break;y+=r.offsetHeight}rs.style.transform=`translateY(${-y}px)`}
   if(el.closest(".pad,.ov"))el.scrollIntoView({block:"nearest"});
-  if(el.dataset.open!=null&&page==="home"&&$("ov").hidden)hero(ALL[+el.dataset.open]);
-}
-function focusables(){const ov=$("ov");const root=ov.hidden?document:ov;return [...root.querySelectorAll("button")].filter(b=>{if(b.closest("[hidden]"))return false;const r=b.getBoundingClientRect();return r.width>0})}
-function move(dx,dy){
-  const a=document.activeElement,list=focusables();if(!list.includes(a)){focusEl(firstIn(page)||list[0]);return}
-  const tr=a.closest(".track");
-  if(tr&&dx){const sib=dx>0?a.nextElementSibling:a.previousElementSibling;if(sib){focusEl(sib);return}if(dx>0)return}
-  if(a.closest(".row")&&dy){const row=a.closest(".row"),nr=dy>0?row.nextElementSibling:row.previousElementSibling;if(nr){const ts=[...nr.querySelectorAll(".tile")],ax=a.getBoundingClientRect().left;let best=ts[0],bd=1e9;for(const t of ts){const d=Math.abs(t.getBoundingClientRect().left-ax);if(d<bd){bd=d;best=t}}focusEl(best)}return}
+  if(el.dataset.ia&&page==="home"&&$("ov").hidden)hero(el.dataset.ia)}
+function focusables(){const root=$("ov").hidden?document:$("ov");return [...root.querySelectorAll("button")].filter(b=>!b.closest("[hidden]")&&b.getBoundingClientRect().width>0)}
+function move(dx,dy){const a=document.activeElement,list=focusables();if(!list.includes(a)){focusFirst();return}
+  const tr=a.closest(".track");if(tr&&dx){const sib=dx>0?a.nextElementSibling:a.previousElementSibling;if(sib){focusEl(sib);return}if(dx>0)return}
+  const row=a.closest(".row");if(row&&dy){const nr=dy>0?row.nextElementSibling:row.previousElementSibling;if(nr&&nr.classList.contains("row")){const ts=[...nr.querySelectorAll(".tile")],ax=a.getBoundingClientRect().left;let best=ts[0],bd=1e9;for(const t of ts){const d=Math.abs(t.getBoundingClientRect().left-ax);if(d<bd){bd=d;best=t}}focusEl(best)}return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
-  for(const el of list){if(el===a)continue;const q2=el.getBoundingClientRect(),x=q2.left+q2.width/2-cx,y=q2.top+q2.height/2-cy,along=x*dx+y*dy;if(along<=4)continue;const d=along+Math.abs(x*dy+y*dx)*2.5;if(d<bd){bd=d;best=el}}
-  if(best)focusEl(best);
-}
-window.cueBack=()=>{if(!$("ov").hidden){closeOv();return true}const a=document.activeElement;if(!a.closest(".rail")){focusEl(document.querySelector(`.rail [data-go="${page}"]`));return true}if(page!=="home"){go("home");focusEl(document.querySelector('.rail [data-go="home"]'));return true}return false};
-let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)};
+  for(const el of list){if(el===a)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2-cx,y=b.top+b.height/2-cy,al=x*dx+y*dy;if(al<=4)continue;const d=al+Math.abs(x*dy+y*dx)*2.5;if(d<bd){bd=d;best=el}}
+  if(best)focusEl(best)}
+window.cueBack=()=>{if(!pl.hidden){closePlayer();return true}if(!$("ov").hidden){closeMovie();return true}const a=document.activeElement;if(!a||!a.closest(".rail")){focusEl(document.querySelector(`.rail [data-go="${page}"]`));return true}if(page!=="home"){go("home");focusEl(document.querySelector('.rail [data-go="home"]'));return true}return false};
+let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2600)};
 function act(b){const D=b.dataset;
   if(D.go){go(D.go,true);return}
-  if(D.open!=null){openOv(+D.open);return}
-  if(D.w){if(D.w==="who"){wiz.who=D.k==="me"?["me"]:(wiz.who.includes(D.k)?wiz.who.filter(x=>x!==D.k):[...wiz.who,D.k])}else wiz[D.w]=wiz[D.w]===D.k?null:D.k;renderTonight();focusEl(document.querySelector(`[data-w="${D.w}"][data-k="${D.k}"]`));return}
+  if(D.ia){openMovie(D.ia);return}
+  if(D.play){play(D.play,D.start==="0");return}
+  if(D.save){let l=LS.get("cue-list",[]);const on=l.some(x=>x.identifier===D.save);l=on?l.filter(x=>x.identifier!==D.save):[lite(IA[D.save]),...l];LS.set("cue-list",l);homeLoaded=false;b.textContent=on?"Save to my list":"Remove from my list";toast(on?"Removed from your list":"Saved to your list");return}
   if(D.key){q=D.key==="del"?q.slice(0,-1):D.key==="clr"?"":(q+D.key.toLowerCase()).slice(0,30);renderSearch();return}
-  if(D.save!=null){const id=+D.save,on=S.list.includes(id);S.list=on?S.list.filter(x=>x!==id):[...S.list,id];save();b.textContent=on?"Save to list":"Remove from list";toast(on?"Removed from your list":"Saved to your list");return}
-  if(D.rate!=null){const id=+D.rate;S.rated[id]=+D.n;S.log[id]=S.log[id]||new Date().toISOString().slice(0,10);save();b.parentElement.querySelectorAll("button").forEach((s,i)=>s.classList.toggle("f",i<+D.n));toast(`Rated ${D.n} of 5. Your picks just got smarter.`);return}
-  if(D.play!=null){const f=ALL[+D.play];if(window.CueAndroid&&CueAndroid.openService)CueAndroid.openService(svcOf(f)[0],f.t);else toast(`This would open ${svcOf(f)[0]} to play ${f.t}`)}
+  if(D.retry){homeLoaded=false;$("rows").innerHTML=`<p class="lv-h" style="padding:0 3.6rem">Loading movies…</p>`;loadHome();return}
+  if(D.clear){LS.set("cue-recent",[]);LS.set("cue-pos",{});homeLoaded=false;toast("Continue watching cleared");return}
 }
-document.addEventListener("keydown",e=>{
-  const k=e.key,m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k];
-  if(m){e.preventDefault();move(...m);return}
-  if(k==="Enter"||k===" "){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==="BUTTON")act(a);return}
-  if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack"){e.preventDefault();if(page==="search"&&k==="Backspace"&&$("ov").hidden){q=q.slice(0,-1);renderSearch();return}cueBack()}
-  if(k.length===1&&/^[a-z0-9 ]$/i.test(k)&&$("ov").hidden&&!e.ctrlKey&&!e.metaKey){if(page!=="search"){q="";go("search")}q=(q+k.toLowerCase()).slice(0,30);renderSearch()}
-});
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(b){b.focus({preventScroll:true});act(b)}});
-const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};tick();setInterval(tick,30000);
-/* ---------- LIVE: real posters (TMDB), where to watch (TMDB / JustWatch), free films (Internet Archive) ---------- */
-const FREE=[["Night of the Living Dead",1968,"George A. Romero",["Horror"],"A group of strangers barricade themselves in a farmhouse as the dead rise. Public domain."],
-["Charade",1963,"Stanley Donen",["Mystery","Romance"],"Audrey Hepburn and Cary Grant in a witty Paris thriller about a missing fortune. Public domain."],
-["Carnival of Souls",1962,"Herk Harvey",["Horror"],"After a car crash, a church organist is drawn to an abandoned pavilion. Public domain."],
-["The Little Shop of Horrors",1960,"Roger Corman",["Comedy","Horror"],"A florist's clerk raises a plant with a taste for blood. Public domain."],
-["His Girl Friday",1940,"Howard Hawks",["Comedy","Romance"],"A newspaper editor schemes to win back his star reporter and ex-wife. Public domain."],
-["Nosferatu",1922,"F. W. Murnau",["Horror"],"The silent vampire classic that started it all. Public domain."],
-["The General",1926,"Buster Keaton & Clyde Bruckman",["Comedy","Action"],"Buster Keaton chases his stolen locomotive across the Civil War South. Public domain."],
-["Detour",1945,"Edgar G. Ulmer",["Crime","Thriller"],"A hitchhiking pianist falls into a nightmare of bad luck. Public domain."],
-["D.O.A.",1950,"Rudolph Maté",["Crime","Mystery"],"A poisoned man has days to find out who killed him. Public domain."],
-["The Last Man on Earth",1964,"Ubaldo Ragona & Sidney Salkow",["Horror","Sci-fi"],"Vincent Price as the lone survivor of a plague. Public domain."],
-["McLintock!",1963,"Andrew V. McLaglen",["Comedy","Action"],"John Wayne and Maureen O'Hara in a rowdy western comedy. Public domain."],
-["Plan 9 from Outer Space",1957,"Ed Wood",["Sci-fi","Horror"],"Aliens raise the dead in the famously odd cult classic. Public domain."]];
-const FREEIDS=[];
-for(const r of FREE){const k=norm(r[0])+r[1];let f=ALL.find(x=>x.k===norm(r[0])&&x.y===r[1]);if(!f){f={id:ALL.length,t:r[0],y:r[1],d:r[2],g:r[3],ex:r[4],cast:[],rt:0,m:[...new Set(r[3].flatMap(g=>GMOOD[g]||[]))],cat:true,k:norm(r[0])};ALL.push(f)}f.free=true;FREEIDS.push(f.id)}
-
-const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const CFG=window.CUE_CONFIG||{};
-const tmKey=()=>LS.get("cue-tmdb","")||CFG.tmdbKey||"";
-const region=()=>LS.get("cue-region",CFG.region||"US");
-const cache=LS.get("cue-live",{});let saveT;const keep=()=>{clearTimeout(saveT);saveT=setTimeout(()=>LS.set("cue-live",cache),800)};
-const IMG="https://image.tmdb.org/t/p/";
-let netOK=true;
-async function getJSON(u){if(!netOK)return null;try{const r=await fetch(u);if(!r.ok)return null;return await r.json()}catch(e){if(String(e).includes("Content Security"))netOK=false;return null}}
-const inflight={};
-async function tmdb(f){
-  const key=tmKey();if(!key)return null;const ck="t"+f.k+f.y;
-  if(cache[ck]!==undefined)return cache[ck];if(inflight[ck])return inflight[ck];
-  return inflight[ck]=(async()=>{
-    const base=`https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(key)}&include_adult=false&query=${encodeURIComponent(f.t)}`;
-    let j=await getJSON(base+`&year=${f.y}`);if(j&&!j.results?.length)j=await getJSON(base);
-    if(!j)return null;const m=(j.results||[]).find(x=>(x.release_date||"").startsWith(String(f.y)))||(j.results||[])[0];
-    cache[ck]=m?{id:m.id,p:m.poster_path||"",b:m.backdrop_path||"",o:m.overview||""}:null;keep();return cache[ck]})();
-}
-/* Poster queue: a few requests at a time so the remote stays snappy */
-const q2=[];let running=0;
-function pump(){while(running<4&&q2.length){const t=q2.shift();if(!document.body.contains(t))continue;running++;tmdb(ALL[+t.dataset.open]).then(m=>{if(m&&m.p)paint(t,m.p)}).finally(()=>{running--;pump()})}}
-function paint(t,p){if(t.querySelector("img.real"))return;const i=new Image();i.className="real";i.alt="";i.onload=()=>t.classList.add("has-img");i.src=IMG+"w342"+p;t.prepend(i)}
-function hydrate(root){if(!tmKey())return;for(const t of root.querySelectorAll(".tile:not([data-h])")){t.dataset.h=1;const c=cache["t"+ALL[+t.dataset.open]?.k+ALL[+t.dataset.open]?.y];if(c&&c.p)paint(t,c.p);else if(c!==null)q2.push(t)}pump()}
-const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)hydrate(n.matches?.(".tile")?n.parentNode:n)});
-mo.observe(document.querySelector("main"),{childList:true,subtree:true});
-
-const _hero=hero;
-hero=function(f){_hero(f);$("keyNag").hidden=!!tmKey();if(!tmKey())return;tmdb(f).then(m=>{if(!m||!m.b||$("heroT").textContent!==f.t)return;$("heroBg").innerHTML=`<img alt="" src="${IMG}w1280${esc(m.b)}" style="width:100%;height:100%;object-fit:cover">`})};
-
-/* Where to watch + free playback on the film page */
-async function providers(f){const m=await tmdb(f);if(!m)return null;const ck="w"+m.id+region();const c=cache[ck];if(c&&Date.now()-c.at<864e5)return c;
-  const j=await getJSON(`https://api.themoviedb.org/3/movie/${m.id}/watch/providers?api_key=${encodeURIComponent(tmKey())}`);if(!j)return null;const r=(j.results||{})[region()]||{};
-  const nm=a=>(a||[]).map(x=>({n:x.provider_name,l:x.logo_path}));cache[ck]={at:Date.now(),stream:nm(r.flatrate),free:nm([...(r.free||[]),...(r.ads||[])]),rent:nm(r.rent),buy:nm(r.buy)};keep();return cache[ck]}
-async function archive(f){
-  if(!f.free&&f.y>1980)return null;const ck="a"+f.k+f.y;if(cache[ck]!==undefined)return cache[ck];
-  const qq=`title:("${f.t.replace(/"/g,"")}") AND mediatype:movies AND collection:(feature_films) AND year:[${f.y-1} TO ${f.y+1}]`;
-  const s=await getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(qq)}&fl[]=identifier&fl[]=downloads&sort[]=downloads+desc&rows=3&output=json`);
-  if(!s)return null;const id=s.response?.docs?.[0]?.identifier;if(!id){cache[ck]=null;keep();return null}
-  const md=await getJSON(`https://archive.org/metadata/${encodeURIComponent(id)}`);if(!md)return null;
-  const fs=(md.files||[]).filter(x=>/\.mp4$/i.test(x.name));const pick=["h.264","h.264 IA","MPEG4","512Kb MPEG4"].map(fm=>fs.find(x=>x.format===fm)).find(Boolean)||fs[0];
-  cache[ck]=pick?{id,u:`https://archive.org/download/${encodeURIComponent(id)}/${pick.name.split("/").map(encodeURIComponent).join("/")}`}:null;keep();return cache[ck];
-}
-const _openOv=openOv;
-openOv=function(id){_openOv(id);const f=ALL[id],ov=$("ov");const acts=ov.querySelector(".acts");if(!acts)return;
-  for(const b of acts.querySelectorAll(".btn"))b.classList.remove("pri");
-  acts.insertAdjacentHTML("afterbegin",`<button class="btn pri" data-playmenu="${id}">▶ Play</button>`);focusEl(acts.querySelector("[data-playmenu]"));
-  const box=document.createElement("div");box.className="live";box.innerHTML=tmKey()?`<p class="lv-h">Finding where to watch…</p>`:`<p class="lv-h">Posters and exact streaming info are off. <button class="btn" data-go="settings" style="padding:.4rem 1.2rem;font-size:1.5rem">Turn them on</button></p>`;acts.after(box);
-  if(!tmKey()&&!(f.free||f.y<=1980))return;
-  (async()=>{
-    const [m,w,a]=await Promise.all([tmdb(f),providers(f),archive(f)]);if(ov.hidden||+ov.dataset.id!==id)return;
-    if(m&&m.p){const p=ov.querySelector(".p");if(p&&!p.querySelector("img"))p.innerHTML=`<img alt="" src="${IMG}w500${esc(m.p)}" style="width:100%;height:100%;object-fit:cover">`}
-    let h="";const btns=[];
-    if(a)btns.push(`<button class="btn pri" data-free="${id}">▶ Play free now</button>`);
-    if(w){for(const p of w.stream)btns.push(`<button class="btn${btns.length?"":" pri"}" data-prov="${esc(p.n)}" data-title="${esc(f.t)}">Watch on ${esc(p.n)}</button>`);
-      for(const p of w.free)btns.push(`<button class="btn" data-prov="${esc(p.n)}" data-title="${esc(f.t)}">Free on ${esc(p.n)}</button>`)}
-    if(btns.length)h+=`<div class="acts">${btns.slice(0,5).join("")}</div>`;
-    const rb=w?[...new Set([...w.rent,...w.buy].map(x=>x.n))]:[];
-    if(rb.length)h+=`<p class="lv-s">Rent or buy: ${esc(rb.slice(0,5).join(", "))}</p>`;
-    if(!btns.length&&!rb.length)h+=`<p class="lv-s">${tmKey()||a!==undefined?`Not streaming in ${esc(region())} right now.`:""}</p>`;
-    if(w)h+=`<p class="lv-c">Where-to-watch data by JustWatch, via TMDB.</p>`;if(a)h+=`<p class="lv-c">Free copy from the Internet Archive.</p>`;
-    const wo=ov.querySelector(".wo");if(wo&&w){const all=[...w.stream,...w.free].map(x=>x.n);wo.textContent=all.length?all.join(", "):(rb.length?"Rent or buy only":`Not streaming in ${region()}`)}
-    if(a&&wo&&!w)wo.textContent="Free on the Internet Archive";
-    if(btns.length){const sb=ov.querySelector("[data-save]");sb&&sb.classList.remove("pri")}
-    if(!tmKey())h+=`<p class="lv-h">Posters and exact streaming info are off. <button class="btn" data-go="settings" style="padding:.4rem 1.2rem;font-size:1.5rem">Turn them on</button></p>`;
-    box.innerHTML=h;for(const b of box.querySelectorAll(".btn.pri"))b.classList.remove("pri");
-  })();
-};
-
-/* Full-screen player for public-domain films */
-const pl=document.createElement("section");pl.className="player";pl.hidden=true;
-pl.innerHTML=`<video id="vid" playsinline></video><div class="pbar"><b id="pT"></b><div class="ptrack"><i id="pI"></i></div><span id="pTime"></span><small>OK play or pause · ◀ ▶ skip 10s · Back to close</small></div>`;
-document.querySelector("main").append(pl);
-const vid=pl.querySelector("video");let hideT;
-const showBar=()=>{pl.classList.add("ui");clearTimeout(hideT);hideT=setTimeout(()=>!vid.paused&&pl.classList.remove("ui"),3500)};
-const tfmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
-vid.addEventListener("timeupdate",()=>{$("pI").style.width=(vid.duration?vid.currentTime/vid.duration*100:0)+"%";$("pTime").textContent=`${tfmt(vid.currentTime)} / ${tfmt(vid.duration)}`;if(Math.floor(vid.currentTime)%15===0){const pos=LS.get("cue-pos",{});pos[pl.dataset.id]=vid.currentTime;LS.set("cue-pos",pos)}});
-vid.addEventListener("error",()=>{toast("This film couldn't load. Check your connection.");closePlayer()});
-function playFree(f,src){pl.hidden=false;pl.dataset.id=f.id;$("pT").textContent=f.t;vid.src=src;const pos=LS.get("cue-pos",{})[f.id];if(pos>30)vid.currentTime=pos-5;vid.play().catch(()=>{});showBar()}
-function closePlayer(){vid.pause();vid.removeAttribute("src");vid.load();pl.hidden=true;const b=$("ov").querySelector("[data-free],[data-iaplay],[data-playmenu]");b&&focusEl(b)}
 window.addEventListener("keydown",e=>{if(pl.hidden)return;e.preventDefault();e.stopImmediatePropagation();const k=e.key;showBar();
   if(k==="Enter"||k===" "||k==="MediaPlayPause"||k==="MediaPlay"||k==="MediaPause")vid.paused?vid.play():vid.pause();
   else if(k==="ArrowRight"||k==="MediaFastForward")vid.currentTime=Math.min(vid.duration||0,vid.currentTime+(k==="ArrowRight"?10:30));
   else if(k==="ArrowLeft"||k==="MediaRewind")vid.currentTime=Math.max(0,vid.currentTime-(k==="ArrowLeft"?10:30));
   else if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack")closePlayer()},true);
-const _back=window.cueBack;window.cueBack=()=>{if(!pl.hidden){closePlayer();return true}return _back()};
-
-/* Play: free copy first, then the streaming app, then whatever streaming apps you have */
-const KNOWN=["Netflix","Prime Video","Disney+","Hulu","Max","Peacock","Paramount+","Apple TV","Tubi","Pluto TV","The Roku Channel","Plex","Crackle","Freevee","YouTube","Starz","MGM+","AMC+","Kanopy","Hoopla"];
-function myApps(){try{if(window.CueAndroid&&CueAndroid.installedApps){const j=JSON.parse(CueAndroid.installedApps(JSON.stringify(KNOWN)));if(j.length)return j}}catch(e){}return null}
-async function playMenu(id,btn){
-  const f=ALL[id],ov=$("ov");btn.textContent="▶ Finding it…";
-  const [a,w]=await Promise.all([archive(f),tmKey()?providers(f):null]);btn.textContent="▶ Play";
-  if(a){playFree(f,a.u);return}
-  const streams=w?[...w.stream,...w.free].map(x=>x.n):[];
-  if(streams.length===1){act({dataset:{prov:streams[0],title:f.t}});return}
-  let box=ov.querySelector(".chooser");if(!box){box=document.createElement("div");box.className="chooser";ov.querySelector(".acts").after(box)}
-  const apps=streams.length?streams:(myApps()||KNOWN.slice(0,8));
-  const jw=`https://www.justwatch.com/${region().toLowerCase()==="gb"?"uk":region().toLowerCase()}/search?q=${encodeURIComponent(f.t)}`;
-  box.innerHTML=`<p class="lv-h">${streams.length?`${esc(f.t)} is streaming on:`:"Pick an app to watch it in:"}</p><div class="acts">${apps.map(n=>`<button class="btn" data-prov="${esc(n)}" data-title="${esc(f.t)}">${esc(n)}</button>`).join("")}<button class="btn" data-url="${esc(jw)}">Look it up on JustWatch</button></div>`;
-  focusEl(box.querySelector(".btn"));
-}
-
-const CUE_VERSION="1.1";
-/* Free movies: thousands of public-domain films from the Internet Archive, played inside Cue */
-const FREEROWS=[["Most watched",""],["Horror","subject:(horror)"],["Comedy","subject:(comedy)"],["Westerns","subject:(western)"],["Film noir and crime","subject:(noir OR crime)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi)"],["Silent classics","subject:(silent)"],["Cartoons and family","subject:(cartoon OR animation OR family)"]];
-const IA={};let freeLoaded=false;
-const fp=document.createElement("section");fp.className="page pad";fp.id="p-free";fp.hidden=true;document.querySelector("main").insertBefore(fp,$("ov"));
-const fb=document.createElement("button");fb.dataset.go="free";fb.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm6 4v8l6-4z"/></svg>Free`;
-document.querySelector('.rail [data-go="search"]').before(fb);
-const iaText=h=>{const d=new DOMParser().parseFromString(String(h||""),"text/html");return (d.body.textContent||"").replace(/\s+/g," ").trim()};
-const iaTile=d=>`<button class="tile" data-ia="${esc(d.identifier)}" aria-label="${esc(d.title)}"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><rect width="200" height="300" fill="#2a1d1f"/><text x="14" y="270" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="22" fill="#fff">${esc(String(d.title).slice(0,22).toUpperCase())}</text></svg><img class="real" alt="" loading="lazy" src="https://archive.org/services/img/${encodeURIComponent(d.identifier)}" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"><span class="cap">${esc(d.title)}</span>${d.year?`<span class="tag">${esc(String(d.year).slice(0,4))}</span>`:""}</button>`;
-async function loadFree(){
-  fp.innerHTML=`<h1>Free movies</h1><p class="sub">Public-domain films from the Internet Archive. Press OK and they play right here, free and legal.</p><div id="freeRows"><p class="lv-h">Loading free movies…</p></div>`;
-  const base="collection:(feature_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity)";
-  const res=await Promise.all(FREEROWS.map(([,q])=>getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(base+(q?" AND "+q:""))}&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&sort[]=downloads+desc&rows=30&output=json`)));
-  const rows=res.map((j,i)=>[FREEROWS[i][0],(j?.response?.docs||[]).filter(d=>d.identifier&&d.title)]).filter(r=>r[1].length);
-  if(!rows.length){$("freeRows").innerHTML=`<p class="lv-h">${netOK?"Couldn't reach the Internet Archive. Check your connection and open Free movies again.":"Free movies load in the Fire TV app. This preview can't reach the internet."}</p>`;freeLoaded=false;return}
-  for(const [,l] of rows)for(const d of l)IA[d.identifier]=d;
-  $("freeRows").innerHTML=rows.map(([h,l],i)=>`<div class="row frow" data-row="f${i}"><h2 style="padding-left:.8rem">${esc(h)}</h2><div class="track" style="padding-left:.8rem">${l.map(iaTile).join("")}</div></div>`).join("");
-  freeLoaded=true;const t=fp.querySelector(".tile");if(t&&document.activeElement.closest("#p-free,.rail [data-go=free]")===null)return;t&&focusEl(t);
-}
-async function iaFile(id){const ck="m"+id;if(cache[ck])return cache[ck];
-  const md=await getJSON(`https://archive.org/metadata/${encodeURIComponent(id)}`);if(!md)return null;
-  const fs=(md.files||[]).filter(x=>/\.mp4$/i.test(x.name));const pick=["h.264","h.264 IA","MPEG4","512Kb MPEG4"].map(fm=>fs.find(x=>x.format===fm)).find(Boolean)||fs[0];
-  if(!pick)return null;cache[ck]=`https://archive.org/download/${encodeURIComponent(id)}/${pick.name.split("/").map(encodeURIComponent).join("/")}`;keep();return cache[ck]}
-function openIA(id){const d=IA[id];if(!d)return;const ov=$("ov");lastFocus.ov=document.activeElement;ov.dataset.id="";
-  const desc=iaText(Array.isArray(d.description)?d.description[0]:d.description);
-  ov.innerHTML=`<div class="p"><img alt="" src="https://archive.org/services/img/${encodeURIComponent(id)}" style="width:100%;height:100%;object-fit:cover;background:#2a1d1f"></div><div><h1>${esc(d.title)}</h1><div class="facts"><b>Free</b>${d.year?`<span>${esc(String(d.year).slice(0,4))}</span>`:""}<span>Public domain</span></div><p style="font-size:1.8rem;margin:0;max-width:52rem">${esc(desc.length>420?desc.slice(0,417).replace(/\s\S*$/,"")+"…":desc||"A free film from the Internet Archive.")}</p><div class="acts"><button class="btn pri" data-iaplay="${esc(id)}">▶ Play now</button></div><p class="lv-c">From the Internet Archive. Press Back to return.</p></div>`;
-  ov.hidden=false;focusEl(ov.querySelector("[data-iaplay]"))}
-
-/* Settings page */
-const sp=document.createElement("section");sp.className="page pad";sp.id="p-settings";sp.hidden=true;document.querySelector("main").insertBefore(sp,$("ov"));
-const rb=document.createElement("button");rb.dataset.go="settings";rb.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 5v-2l-2.2-.4a7 7 0 0 0-.7-1.7l1.3-1.8-1.4-1.4-1.8 1.3a7 7 0 0 0-1.7-.7L14 3h-2l-.4 2.2a7 7 0 0 0-1.7.7L8.1 4.6 6.7 6l1.3 1.8a7 7 0 0 0-.7 1.7L5 11v2l2.2.4c.2.6.4 1.2.7 1.7L6.6 17l1.4 1.4 1.8-1.3c.5.3 1.1.5 1.7.7L12 21h2l.4-2.2c.6-.2 1.2-.4 1.7-.7l1.8 1.3 1.4-1.4-1.3-1.8c.3-.5.5-1.1.7-1.7z"/></svg>Settings`;
-document.querySelector(".rail .clock").before(rb);
-let draft="";
-function renderSettings(){const k=tmKey();
-  sp.innerHTML=`<h1>Settings</h1><p class="sub">Cue is free to set up. Posters and where-to-watch come from TMDB, free classics from the Internet Archive.</p>
-  <div class="step"><h2>Your country</h2><div class="opts">${["US","GB","CA","AU","IE"].map(r=>`<button class="opt${region()===r?" sel":""}" data-region="${r}">${r==="GB"?"UK":r}</button>`).join("")}</div></div>
-  <div class="step"><h2>TMDB key ${k?"· connected":"· not connected"}</h2>
-  <p class="sub" style="margin:0 0 .8rem">${k?"Posters and streaming info are on.":"On your phone: sign up free at themoviedb.org, open Settings, then API, and request a key. Copy the short one called API Key (32 letters and numbers) and type it below."}</p>
-  <div class="qbox key" style="font-size:2.6rem;max-width:60rem">${esc(draft)}</div>
-  <div class="kb" style="grid-template-columns:repeat(8,4.6rem)">${"0123456789abcdef".split("").map(c=>`<button data-hex="${c}">${c}</button>`).join("")}<button class="wide" data-hex="del" style="grid-column:span 2">Delete</button><button class="wide" data-hex="clr" style="grid-column:span 2">Clear</button><button class="wide" data-hex="save" style="grid-column:span 4;background:var(--red);color:#fff">Save key</button></div></div>
-  <p class="lv-c">${netOK?"":"This preview can't reach the internet. Posters and playing work in the Fire TV app."} This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p class="lv-c">Cue version ${CUE_VERSION}</p>`}
-const _rr=rerender;rerender=function(){if(page==="settings")renderSettings();else if(page==="free"){if(!freeLoaded)loadFree()}else _rr()};
-const _act=act;act=function(b){const D=b.dataset;
-  if(D.ia){openIA(D.ia);return}
-  if(D.iaplay){const d=IA[D.iaplay];b.textContent="▶ Loading…";iaFile(D.iaplay).then(u=>{b.textContent="▶ Play now";u?playFree({id:"ia:"+D.iaplay,t:d.title},u):toast("This film has no playable copy. Try another.")});return}
-  if(D.playmenu!=null){playMenu(+D.playmenu,b);return}
-  if(D.url){if(window.CueAndroid&&CueAndroid.openUrl)CueAndroid.openUrl(D.url);else window.open(D.url,"_blank");return}
-  if(D.free!=null){const f=ALL[+D.free];archive(f).then(a=>a?playFree(f,a.u):toast("No free copy found"));return}
-  if(D.prov){if(window.CueAndroid&&CueAndroid.openProvider)CueAndroid.openProvider(D.prov,D.title||"");else toast(`On Fire TV this opens ${D.prov}`);return}
-  if(D.region){LS.set("cue-region",D.region);renderSettings();focusEl(sp.querySelector(`[data-region="${D.region}"]`));return}
-  if(D.hex){if(D.hex==="del")draft=draft.slice(0,-1);else if(D.hex==="clr")draft="";else if(D.hex==="save"){if(draft.length<20){toast("That key looks too short");return}
-      getJSON(`https://api.themoviedb.org/3/configuration?api_key=${encodeURIComponent(draft)}`).then(j=>{if(j){LS.set("cue-tmdb",draft);draft="";toast("TMDB connected. Posters are on the way.");renderSettings()}else toast(netOK?"TMDB didn't accept that key":"No internet in this preview")});return}
-    else draft=(draft+D.hex).slice(0,40);renderSettings();focusEl(sp.querySelector(`[data-hex="${D.hex}"]`));return}
-  _act(b)};
-const _rows=rowsData;rowsData=function(){const R=_rows();R.splice(1,0,["Free classics: play right now",FREEIDS.map(i=>ALL[i]),()=>"Free"]);return R};
-
-go("home");setTimeout(()=>{const t=document.querySelector("#rows .tile");t&&focusEl(t)},150);
+document.addEventListener("keydown",e=>{const k=e.key,m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k];
+  if(m){e.preventDefault();move(...m);return}
+  if(k==="Enter"){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==="BUTTON")act(a);return}
+  if(k==="Escape"||k==="GoBack"||k==="BrowserBack"){e.preventDefault();cueBack();return}
+  if(k==="Backspace"){e.preventDefault();if(page==="search"&&$("ov").hidden&&q){q=q.slice(0,-1);renderSearch()}else cueBack();return}
+  if(k.length===1&&/^[a-z0-9 ]$/i.test(k)&&$("ov").hidden&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(page!=="search"){q="";go("search")}q=(q+k.toLowerCase()).slice(0,30);renderSearch()}
+});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(b){if(!pl.hidden)return;b.focus({preventScroll:true});act(b)}});
+pl.addEventListener("click",()=>{showBar();vid.paused?vid.play():vid.pause()});
+const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};tick();setInterval(tick,30000);
+go("home");
 }
 </script>
 </body>

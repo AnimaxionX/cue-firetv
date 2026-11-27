@@ -6,8 +6,8 @@ android {
         applicationId 'app.cue.tv'
         minSdk 22          // Fire OS 5 and newer (every Fire TV Stick still supported)
         targetSdk 34
-        versionCode 3
-        versionName '1.1'
+        versionCode 4
+        versionName '1.2'
     }
     // Same signing key on every build, so new versions install over old ones on your Firestick.
     signingConfigs {
