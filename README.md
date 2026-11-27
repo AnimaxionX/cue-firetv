@@ -21,7 +21,7 @@ The TV interface lives in `app/src/main/assets/cue/index.html`. The Android part
 
 1. On the Firestick go to **Settings > My Fire TV > Developer options**. If you don't see Developer options, open **About**, highlight your Fire TV's name and press OK seven times.
 2. Turn on **Install unknown apps** for the **Downloader** app (install Downloader from the Amazon Appstore first; it's free).
-3. Open Downloader and type `https://github.com/AnimaxionX/cue-firetv/releases/latest/download/app-debug.apk` (every build on `main` updates it; this only works if the repo is public). It downloads, then asks to install.
+3. Open Downloader and type `animaxionx.github.io/cue-firetv` (every build on `main` updates it). It downloads, then asks to install. Long form if that page is down: `github.com/AnimaxionX/cue-firetv/releases/latest/download/app-debug.apk`.
 4. Cue appears under **Your Apps & Channels**. Hold the Home button > Apps to pin it to the front row.
 
 Alternative for people comfortable with a terminal: turn on **ADB debugging** in Developer options, then from a computer on the same Wi-Fi run `adb connect <firestick-ip>` and `adb install app-debug.apk`.
