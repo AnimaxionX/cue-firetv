@@ -165,14 +165,14 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 </main>
 <script>
 {
-const VERSION="1.4";
+const VERSION="1.5";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let netOK=true;
 async function getJSON(u){try{const r=await fetch(u);if(!r.ok)return null;return await r.json()}catch(e){netOK=false;return null}}
-const BASE="collection:(feature_films OR Film_Noir OR SciFi_Horror OR Comedy_Films OR classic_cartoons OR silent_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity OR trailer OR xxx) AND -title:(trailer)";
-const ROWS=[["Most watched",""],["Recently added to the library","","addeddate desc"],["Horror","subject:(horror) OR collection:(SciFi_Horror)"],["Comedy","subject:(comedy) OR collection:(Comedy_Films)"],["Westerns","subject:(western)"],["Film noir","subject:(noir) OR collection:(Film_Noir)"],["Crime and gangsters","subject:(crime OR gangster)"],["Mystery and thrillers","subject:(mystery OR thriller OR suspense)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi OR scifi)"],["Action and adventure","subject:(action OR adventure)"],["War","subject:(war)"],["Kung fu and martial arts","subject:(\"martial arts\" OR \"kung fu\")"],["Romance","subject:(romance)"],["Drama","subject:(drama)"],["Musicals","subject:(musical)"],["Cartoons","subject:(cartoon OR animation) OR collection:(classic_cartoons)"],["Family","subject:(family OR children OR kids)"],["Silent classics","subject:(silent) OR collection:(silent_films)"],["Documentaries","subject:(documentary)"],["1930s","year:[1930 TO 1939]"],["1940s","year:[1940 TO 1949]"],["1950s","year:[1950 TO 1959]"],["1960s","year:[1960 TO 1969]"],["1970s","year:[1970 TO 1979]"],["1980s and newer","year:[1980 TO 2030]"]];
+const BASE="collection:(feature_films OR Film_Noir OR SciFi_Horror OR Comedy_Films OR classic_cartoons OR silent_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity OR trailer OR xxx) AND -title:(trailer OR clip OR excerpt OR preview) AND downloads:[300 TO 1000000000]";
+const ROWS=[["Most watched",""],["Best rated","num_reviews:[4 TO 100000] AND avg_rating:[4 TO 5]","avg_rating desc"],["Hidden gems","avg_rating:[4 TO 5] AND downloads:[300 TO 20000]","avg_rating desc"],["Recently added to the library","","addeddate desc"],["Horror","subject:(horror) OR collection:(SciFi_Horror)"],["Comedy","subject:(comedy) OR collection:(Comedy_Films)"],["Westerns","subject:(western)"],["Film noir","subject:(noir) OR collection:(Film_Noir)"],["Crime and gangsters","subject:(crime OR gangster)"],["Mystery and thrillers","subject:(mystery OR thriller OR suspense)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi OR scifi)"],["Action and adventure","subject:(action OR adventure)"],["War","subject:(war)"],["Kung fu and martial arts","subject:(\"martial arts\" OR \"kung fu\")"],["Romance","subject:(romance)"],["Drama","subject:(drama)"],["Musicals","subject:(musical)"],["Cartoons","subject:(cartoon OR animation) OR collection:(classic_cartoons)"],["Family","subject:(family OR children OR kids)"],["Silent classics","subject:(silent) OR collection:(silent_films)"],["Documentaries","subject:(documentary)"],["1930s","year:[1930 TO 1939]"],["1940s","year:[1940 TO 1949]"],["1950s","year:[1950 TO 1959]"],["1960s","year:[1960 TO 1969]"],["1970s","year:[1970 TO 1979]"],["1980s and newer","year:[1980 TO 2030]"]];
 const IA={};
 async function searchP(q,rows,page,sort){const j=await getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(BASE+(q?" AND ("+q+")":""))}&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&sort[]=${encodeURIComponent(sort||"downloads desc")}&rows=${rows||30}&page=${page||1}&output=json`);
   const d=(j?.response?.docs||[]).filter(x=>x.identifier&&x.title);for(const x of d)IA[x.identifier]=Object.assign(IA[x.identifier]||{},x);return {docs:d,total:j?.response?.numFound||0,ok:!!j}}
@@ -201,24 +201,25 @@ async function loadHome(){
   if(!$("rows").querySelector(".tile")){$("rows").innerHTML=`<p class="lv-h" style="padding:0 3.6rem">${netOK?"Couldn't reach the movie library. Check your internet connection, then press OK to try again.":"Movies load in the Cue app on your Fire TV or phone. This preview can't reach the internet."} </p><div style="padding:1rem 3.6rem"><button class="btn pri" data-retry="1">Try again</button></div>`;homeLoaded=false;return}
   if(page==="home"&&(!document.activeElement||document.activeElement===document.body||document.activeElement.closest(".rail")===null)){const t=$("rows").querySelector(".tile");t&&focusEl(t)}
 }
+const nt=t=>String(t||"").toLowerCase().replace(/\(.*?\)|\[.*?\]/g,"").replace(/\b(19|20)\d\d\b/g,"").replace(/[^a-z0-9]/g,"");
 async function loadRow(tr){if(!tr||tr.dataset.busy||tr.dataset.done)return;tr.dataset.busy=1;const k=+tr.dataset.q,pg=+tr.dataset.page+1;
   const r=await searchP(ROWS[k][1],30,pg,ROWS[k][2]);delete tr.dataset.busy;
   if(!r.ok){if(pg===1)tr.innerHTML=`<p class="lv-h">Couldn't load this row.</p>`;return}
-  tr.dataset.page=pg;if(pg===1)tr.innerHTML="";const have=new Set([...tr.querySelectorAll(".tile")].map(t=>t.dataset.ia));
-  tr.insertAdjacentHTML("beforeend",r.docs.filter(d=>!have.has(d.identifier)).map(d=>tile(d)).join(""));
+  tr.dataset.page=pg;if(pg===1)tr.innerHTML="";const have=new Set([...tr.querySelectorAll(".tile")].map(t=>nt(t.getAttribute("aria-label"))));
+  tr.insertAdjacentHTML("beforeend",r.docs.filter(d=>{const k=nt(d.title);if(have.has(k))return false;have.add(k);return true}).map(d=>tile(d)).join(""));
   if(r.docs.length<30)tr.dataset.done=1;if(pg===1&&!r.docs.length){tr.closest(".row").remove()}
 }
 function nearLoad(el){const row=el.closest("#rows .row");if(row){let r=row;for(let i=0;i<4&&r;i++){const t=r.querySelector(".track[data-q]");if(t&&t.dataset.page==="0")loadRow(t);r=r.nextElementSibling}
     const tr=el.closest(".track[data-q]");if(tr){const ts=tr.querySelectorAll(".tile");if([...ts].indexOf(el)>=ts.length-8)loadRow(tr)}}
   if(el.closest("#aRes")){const ts=$("aRes").querySelectorAll(".tile");if([...ts].indexOf(el)>=ts.length-14)loadAll()}}
 /* All movies page */
-const SORTS=[["downloads desc","Most watched"],["addeddate desc","Recently added"],["year asc","Oldest first"],["year desc","Newest first"],["titleSorter asc","A to Z"]];
+const SORTS=[["downloads desc","Most watched"],["avg_rating desc","Best rated"],["addeddate desc","Recently added"],["year asc","Oldest first"],["year desc","Newest first"],["titleSorter asc","A to Z"]];
 let aSort=SORTS[0][0],aPage=0,aBusy=false,aDone=false,aTotal=0;
 function renderAll(reset){if(reset||!$("aRes").children.length){aPage=0;aDone=false;$("aRes").innerHTML="";$("aSorts").innerHTML=SORTS.map(([k,l])=>`<button class="opt${k===aSort?" sel":""}" data-sort="${k}">${l}</button>`).join("");loadAll()}}
 async function loadAll(){if(aBusy||aDone)return;aBusy=true;$("aMore").textContent="Loading more movies…";const r=await searchP("",36,aPage+1,aSort);aBusy=false;
   if(!r.ok){$("aMore").textContent=netOK?"Couldn't load movies. Try again in a moment.":"Movies load in the Cue app, not in this preview.";return}
   aPage++;aTotal=r.total;$("aCount").textContent=`${aTotal.toLocaleString()} free movies you can play right now`;
-  const have=new Set([...$("aRes").querySelectorAll(".tile")].map(t=>t.dataset.ia));$("aRes").insertAdjacentHTML("beforeend",r.docs.filter(d=>!have.has(d.identifier)).map(d=>tile(d)).join(""));
+  const have=new Set([...$("aRes").querySelectorAll(".tile")].map(t=>nt(t.getAttribute("aria-label"))));$("aRes").insertAdjacentHTML("beforeend",r.docs.filter(d=>{const k=nt(d.title);if(have.has(k))return false;have.add(k);return true}).map(d=>tile(d)).join(""));
   if(r.docs.length<36)aDone=true;$("aMore").textContent=aDone?"That's everything.":"Keep scrolling for more"}
 function hero(id){const d=IA[id];if(!d)return;$("heroBg").innerHTML=`<img alt="" src="${img(id)}" style="width:100%;height:100%;object-fit:cover;filter:blur(1.2rem) saturate(1.2);transform:scale(1.15);opacity:.75">`;
   $("heroT").textContent=d.title;$("heroF").innerHTML=`<b>Free</b>${yr(d)?`<span>${esc(yr(d))}</span>`:""}<span>Plays in Cue</span>`;$("heroW").textContent=short(text(d.description)||"A free movie from the Internet Archive.",180)}
