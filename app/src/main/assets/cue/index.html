@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .rail{background:var(--red);display:flex;flex-direction:column;gap:.6rem;padding:2.4rem 1.2rem}
 .brand{display:flex;align-items:center;gap:.8rem;font:900 3.6rem/1 "Big Shoulders Display",sans-serif;margin:0 0 2.4rem .6rem}
 .brand svg{width:3.6rem;height:3.6rem}
-.rail button{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem;border-radius:1rem;font-weight:600;font-size:1.8rem;color:#fff;opacity:.85}
+.rail button{display:flex;align-items:center;gap:1rem;padding:.8rem 1.2rem;border-radius:1rem;font-weight:600;font-size:1.8rem;color:#fff;opacity:.85}
 .rail button svg{width:2.2rem;height:2.2rem;flex:none}
 .rail button.on{opacity:1;background:rgba(0,0,0,.22)}
 .rail button:focus{background:#fff;color:var(--red);opacity:1}
@@ -130,6 +130,7 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 <nav class="rail" aria-label="Main">
   <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M33.5 15.5A12 12 0 1 0 33.5 32.5" fill="none" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/><path d="M22 18.5v11l9-5.5z" fill="#c8102e"/></svg>Cue</div>
   <button data-go="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</button>
+  <button data-go="all"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>Browse</button>
   <button data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Search</button>
   <button data-go="mine"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18v11H3zm7 13h4v2h-4z"/></svg>My PC</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg>My list</button>
@@ -145,6 +146,7 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
     <h1>Search</h1>
     <div class="srch"><div><div class="qbox" id="qbox"></div><div class="kb" id="kb"></div></div><div style="min-width:0"><h2 style="font-size:2.4rem" id="sHead">Type a title, actor or genre</h2><div class="grid" id="sRes"></div></div></div>
   </section>
+  <section class="page pad" id="p-all" hidden><h1>All free movies</h1><p class="sub" id="aCount">Loading…</p><div class="opts" id="aSorts" style="margin-bottom:1.4rem"></div><div class="grid" id="aRes"></div><p class="lv-h" id="aMore"></p></section>
   <section class="page pad" id="p-list" hidden>
     <h1>My list</h1><p class="sub" id="lSub"></p><div class="grid" id="lRes"></div>
   </section>
@@ -163,16 +165,18 @@ h1,h2{font-family:"Big Shoulders Display",sans-serif;font-weight:800;line-height
 </main>
 <script>
 {
-const VERSION="1.3";
+const VERSION="1.4";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let netOK=true;
 async function getJSON(u){try{const r=await fetch(u);if(!r.ok)return null;return await r.json()}catch(e){netOK=false;return null}}
-const BASE="collection:(feature_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity OR trailer)";
-const ROWS=[["Most watched",""],["Horror","subject:(horror)"],["Comedy","subject:(comedy)"],["Westerns","subject:(western)"],["Film noir and crime","subject:(noir OR crime)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi)"],["Action and adventure","subject:(action OR adventure OR war)"],["Romance and drama","subject:(romance OR drama)"],["Silent classics","subject:(silent)"],["Cartoons and family","subject:(cartoon OR animation OR family)"]];
+const BASE="collection:(feature_films OR Film_Noir OR SciFi_Horror OR Comedy_Films OR classic_cartoons OR silent_films) AND mediatype:(movies) AND -subject:(adult OR erotic OR sexploitation OR nudity OR trailer OR xxx) AND -title:(trailer)";
+const ROWS=[["Most watched",""],["Recently added to the library","","addeddate desc"],["Horror","subject:(horror) OR collection:(SciFi_Horror)"],["Comedy","subject:(comedy) OR collection:(Comedy_Films)"],["Westerns","subject:(western)"],["Film noir","subject:(noir) OR collection:(Film_Noir)"],["Crime and gangsters","subject:(crime OR gangster)"],["Mystery and thrillers","subject:(mystery OR thriller OR suspense)"],["Sci-fi","subject:(\"science fiction\" OR sci-fi OR scifi)"],["Action and adventure","subject:(action OR adventure)"],["War","subject:(war)"],["Kung fu and martial arts","subject:(\"martial arts\" OR \"kung fu\")"],["Romance","subject:(romance)"],["Drama","subject:(drama)"],["Musicals","subject:(musical)"],["Cartoons","subject:(cartoon OR animation) OR collection:(classic_cartoons)"],["Family","subject:(family OR children OR kids)"],["Silent classics","subject:(silent) OR collection:(silent_films)"],["Documentaries","subject:(documentary)"],["1930s","year:[1930 TO 1939]"],["1940s","year:[1940 TO 1949]"],["1950s","year:[1950 TO 1959]"],["1960s","year:[1960 TO 1969]"],["1970s","year:[1970 TO 1979]"],["1980s and newer","year:[1980 TO 2030]"]];
 const IA={};
-const search=(q,rows)=>getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(BASE+(q?" AND "+q:""))}&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&sort[]=downloads+desc&rows=${rows||30}&output=json`).then(j=>{const d=(j?.response?.docs||[]).filter(x=>x.identifier&&x.title);for(const x of d)IA[x.identifier]=Object.assign(IA[x.identifier]||{},x);return d});
+async function searchP(q,rows,page,sort){const j=await getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(BASE+(q?" AND ("+q+")":""))}&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&sort[]=${encodeURIComponent(sort||"downloads desc")}&rows=${rows||30}&page=${page||1}&output=json`);
+  const d=(j?.response?.docs||[]).filter(x=>x.identifier&&x.title);for(const x of d)IA[x.identifier]=Object.assign(IA[x.identifier]||{},x);return {docs:d,total:j?.response?.numFound||0,ok:!!j}}
+const search=(q,rows)=>searchP(q,rows).then(r=>r.docs);
 const img=id=>`https://archive.org/services/img/${encodeURIComponent(id)}`;
 const yr=d=>d&&d.year?String(d.year).slice(0,4):"";
 const text=h=>{const d=new DOMParser().parseFromString(String(Array.isArray(h)?h[0]:h||""),"text/html");return (d.body.textContent||"").replace(/\s+/g," ").trim()};
@@ -183,18 +187,39 @@ let page="home",lastFocus=null,q="",homeLoaded=false;
 
 /* ---------- Home ---------- */
 async function loadHome(){
-  const res=await Promise.all(ROWS.map(([,qq])=>search(qq,30)));
   const recent=LS.get("cue-recent",[]).filter(r=>r.identifier);
   const mine=await jfRows();const rows=[];
   for(const [h,l,t,msg] of mine)rows.push([h,l,t,msg,true]);
   if(recent.length)rows.push(["Continue watching",recent,r=>{const p=LS.get("cue-pos",{})[r.identifier];return p?Math.round(p/60)+" min in":""}]);
   const list=LS.get("cue-list",[]);if(list.length)rows.push(["My list",list,null]);
-  res.forEach((d,i)=>{if(d.length)rows.push([ROWS[i][0],d,null])});
-  if(!res.some(d=>d.length)){$("rows").innerHTML=`<p class="lv-h" style="padding:0 3.6rem">${netOK?"Couldn't reach the movie library. Check your internet connection, then press OK to try again.":"Movies load in the Cue app on your Fire TV or phone. This preview can't reach the internet."} </p><div style="padding:1rem 3.6rem"><button class="btn pri" data-retry="1">Try again</button></div>`;return}
   for(const [,l,,,j] of rows)if(!j)for(const d of l)IA[d.identifier]=Object.assign(IA[d.identifier]||{},d);
-  $("rows").innerHTML=rows.map(([h,l,t,msg,j],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2>${msg?`<div class="track"><button class="btn" data-go="mine" style="margin:.6rem 0">${esc(msg)}</button></div>`:`<div class="track">${l.map(d=>j?jfTile(d,t&&t(d)):tile(d,t&&t(d))).join("")}</div>`}</div>`).join("");
-  homeLoaded=true;if(page==="home"&&(!document.activeElement||document.activeElement===document.body||document.activeElement.closest(".rail")===null)){const t=$("rows").querySelector(".tile");t&&focusEl(t)}
+  const n=rows.length;
+  $("rows").innerHTML=rows.map(([h,l,t,msg,j],i)=>`<div class="row" data-row="${i}"><h2>${esc(h)}</h2>${msg?`<div class="track"><button class="btn" data-go="mine" style="margin:.6rem 0">${esc(msg)}</button></div>`:`<div class="track">${l.map(d=>j?jfTile(d,t&&t(d)):tile(d,t&&t(d))).join("")}</div>`}</div>`).join("")
+    +ROWS.map(([h],k)=>`<div class="row" data-row="${n+k}"><h2>${esc(h)}</h2><div class="track" data-q="${k}" data-page="0"><p class="lv-h">Loading…</p></div></div>`).join("");
+  homeLoaded=true;
+  const tracks=[...$("rows").querySelectorAll(".track[data-q]")].slice(0,5);await Promise.all(tracks.map(loadRow));
+  if(!$("rows").querySelector(".tile")){$("rows").innerHTML=`<p class="lv-h" style="padding:0 3.6rem">${netOK?"Couldn't reach the movie library. Check your internet connection, then press OK to try again.":"Movies load in the Cue app on your Fire TV or phone. This preview can't reach the internet."} </p><div style="padding:1rem 3.6rem"><button class="btn pri" data-retry="1">Try again</button></div>`;homeLoaded=false;return}
+  if(page==="home"&&(!document.activeElement||document.activeElement===document.body||document.activeElement.closest(".rail")===null)){const t=$("rows").querySelector(".tile");t&&focusEl(t)}
 }
+async function loadRow(tr){if(!tr||tr.dataset.busy||tr.dataset.done)return;tr.dataset.busy=1;const k=+tr.dataset.q,pg=+tr.dataset.page+1;
+  const r=await searchP(ROWS[k][1],30,pg,ROWS[k][2]);delete tr.dataset.busy;
+  if(!r.ok){if(pg===1)tr.innerHTML=`<p class="lv-h">Couldn't load this row.</p>`;return}
+  tr.dataset.page=pg;if(pg===1)tr.innerHTML="";const have=new Set([...tr.querySelectorAll(".tile")].map(t=>t.dataset.ia));
+  tr.insertAdjacentHTML("beforeend",r.docs.filter(d=>!have.has(d.identifier)).map(d=>tile(d)).join(""));
+  if(r.docs.length<30)tr.dataset.done=1;if(pg===1&&!r.docs.length){tr.closest(".row").remove()}
+}
+function nearLoad(el){const row=el.closest("#rows .row");if(row){let r=row;for(let i=0;i<4&&r;i++){const t=r.querySelector(".track[data-q]");if(t&&t.dataset.page==="0")loadRow(t);r=r.nextElementSibling}
+    const tr=el.closest(".track[data-q]");if(tr){const ts=tr.querySelectorAll(".tile");if([...ts].indexOf(el)>=ts.length-8)loadRow(tr)}}
+  if(el.closest("#aRes")){const ts=$("aRes").querySelectorAll(".tile");if([...ts].indexOf(el)>=ts.length-14)loadAll()}}
+/* All movies page */
+const SORTS=[["downloads desc","Most watched"],["addeddate desc","Recently added"],["year asc","Oldest first"],["year desc","Newest first"],["titleSorter asc","A to Z"]];
+let aSort=SORTS[0][0],aPage=0,aBusy=false,aDone=false,aTotal=0;
+function renderAll(reset){if(reset||!$("aRes").children.length){aPage=0;aDone=false;$("aRes").innerHTML="";$("aSorts").innerHTML=SORTS.map(([k,l])=>`<button class="opt${k===aSort?" sel":""}" data-sort="${k}">${l}</button>`).join("");loadAll()}}
+async function loadAll(){if(aBusy||aDone)return;aBusy=true;$("aMore").textContent="Loading more movies…";const r=await searchP("",36,aPage+1,aSort);aBusy=false;
+  if(!r.ok){$("aMore").textContent=netOK?"Couldn't load movies. Try again in a moment.":"Movies load in the Cue app, not in this preview.";return}
+  aPage++;aTotal=r.total;$("aCount").textContent=`${aTotal.toLocaleString()} free movies you can play right now`;
+  const have=new Set([...$("aRes").querySelectorAll(".tile")].map(t=>t.dataset.ia));$("aRes").insertAdjacentHTML("beforeend",r.docs.filter(d=>!have.has(d.identifier)).map(d=>tile(d)).join(""));
+  if(r.docs.length<36)aDone=true;$("aMore").textContent=aDone?"That's everything.":"Keep scrolling for more"}
 function hero(id){const d=IA[id];if(!d)return;$("heroBg").innerHTML=`<img alt="" src="${img(id)}" style="width:100%;height:100%;object-fit:cover;filter:blur(1.2rem) saturate(1.2);transform:scale(1.15);opacity:.75">`;
   $("heroT").textContent=d.title;$("heroF").innerHTML=`<b>Free</b>${yr(d)?`<span>${esc(yr(d))}</span>`:""}<span>Plays in Cue</span>`;$("heroW").textContent=short(text(d.description)||"A free movie from the Internet Archive.",180)}
 
@@ -307,18 +332,18 @@ vid.addEventListener("error",()=>{if(pl.hidden||!vid.getAttribute("src")||!cur)r
   const wasJF=cur.jf;closePlayer();toast(wasJF?"This file couldn't play. Is your PC still on?":"This movie couldn't load. Try again or pick another.")});
 
 /* ---------- Navigation ---------- */
-function rerender(){if(page==="home"&&!homeLoaded)loadHome();if(page==="search")renderSearch();if(page==="list")renderList();if(page==="mine")renderMine();$("ver").textContent=VERSION}
+function rerender(){if(page==="home"&&!homeLoaded)loadHome();if(page==="search")renderSearch();if(page==="list")renderList();if(page==="mine")renderMine();if(page==="all")renderAll();$("ver").textContent=VERSION}
 function focusFirst(){const t=document.querySelector(`#p-${page} .tile, #p-${page} .kb button, #p-${page} input, #p-${page} .opt, #p-${page} .btn`)||document.querySelector(`.rail [data-go="${page}"]`);t&&focusEl(t)}
 function go(p,into){page=p;for(const s of document.querySelectorAll(".page"))s.hidden=s.id!=="p-"+p;for(const b of document.querySelectorAll(".rail button"))b.classList.toggle("on",b.dataset.go===p);rerender();if(into)focusFirst()}
 function focusEl(el){if(!el)return;el.focus({preventScroll:true});
   const tr=el.closest(".track");if(tr){tr.scrollLeft=Math.max(0,el.offsetLeft-tr.offsetLeft-tr.clientWidth*.35)}
   const row=el.closest("#rows .row");if(row){const rs=$("rows");let y=0;for(const r of rs.children){if(r===row)break;y+=r.offsetHeight}rs.style.transform=`translateY(${-y}px)`}
   if(el.closest(".pad,.ov"))el.scrollIntoView({block:"nearest"});
-  if(el.dataset.ia&&page==="home"&&$("ov").hidden)hero(el.dataset.ia);if(el.dataset.jf&&page==="home"&&$("ov").hidden)heroJF(el.dataset.jf)}
+  nearLoad(el);if(el.dataset.ia&&page==="home"&&$("ov").hidden)hero(el.dataset.ia);if(el.dataset.jf&&page==="home"&&$("ov").hidden)heroJF(el.dataset.jf)}
 function focusables(){const root=$("ov").hidden?document:$("ov");return [...root.querySelectorAll("button,input")].filter(b=>!b.closest("[hidden]")&&b.getBoundingClientRect().width>0)}
 function move(dx,dy){const a=document.activeElement,list=focusables();if(!list.includes(a)){focusFirst();return}
   const tr=a.closest(".track");if(tr&&dx){const sib=dx>0?a.nextElementSibling:a.previousElementSibling;if(sib){focusEl(sib);return}if(dx>0)return}
-  const row=a.closest(".row");if(row&&dy){const nr=dy>0?row.nextElementSibling:row.previousElementSibling;if(nr&&nr.classList.contains("row")){const ts=[...nr.querySelectorAll(".tile")],ax=a.getBoundingClientRect().left;let best=ts[0],bd=1e9;for(const t of ts){const d=Math.abs(t.getBoundingClientRect().left-ax);if(d<bd){bd=d;best=t}}focusEl(best)}return}
+  const row=a.closest(".row");if(row&&dy){let nr=dy>0?row.nextElementSibling:row.previousElementSibling;while(nr&&nr.classList.contains("row")&&!nr.querySelector(".tile,.btn"))nr=dy>0?nr.nextElementSibling:nr.previousElementSibling;if(nr&&nr.classList.contains("row")){const ts=[...nr.querySelectorAll(".tile,.btn")],ax=a.getBoundingClientRect().left;let best=ts[0],bd=1e9;for(const t of ts){const d=Math.abs(t.getBoundingClientRect().left-ax);if(d<bd){bd=d;best=t}}focusEl(best)}return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
   for(const el of list){if(el===a)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2-cx,y=b.top+b.height/2-cy,al=x*dx+y*dy;if(al<=4)continue;const d=al+Math.abs(x*dy+y*dx)*2.5;if(d<bd){bd=d;best=el}}
   if(best)focusEl(best)}
@@ -328,6 +353,7 @@ function act(b){const D=b.dataset;
   if(D.go){go(D.go,true);return}
   if(D.ia){openMovie(D.ia);return}
   if(D.jf){openJF(D.jf);return}
+  if(D.sort){aSort=D.sort;renderAll(true);focusEl($("aSorts").querySelector(`[data-sort="${D.sort}"]`));return}
   if(D.jfplay){playJF(D.jfplay,D.start==="0");return}
   if(D.jfgo){LS.set("cue-jfurl",$("jfUrl").value.trim());jfConnect();return}
   if(D.jfout){JF=null;LS.set("cue-jf",null);homeLoaded=false;renderMine();focusFirst();toast("Signed out of your movie server");return}
